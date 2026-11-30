@@ -2,7 +2,7 @@ const express = require('express');
 const { Op } = require('sequelize');
 const { isEditor } = require('../middleware/auth');
 const sequelize = require('../config/database');
-const { pageState, pageMeta } = require('../utils/paginate');
+const { pageMeta } = require('../utils/paginate');
 const ExcelJS = require('exceljs');
 
 function createFiberCoreRouter({ Central, Core, Column, base, label }) {
@@ -189,7 +189,6 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                 };
             }
 
-            const { page, limit, offset } = pageState(req);
             const total = await Central.count({ where });
             const centrals = await Central.findAll({
                 attributes: [
@@ -204,15 +203,13 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                 group: [`${Central.name}.id`],
                 where,
                 order: [['name', 'ASC']],
-                subQuery: false,
-                limit,
-                offset
+                subQuery: false
             });
 
             res.render('otb-phd/index', {
                 title: label.listTitle,
                 centrals: centrals.map(c => c.get({ plain: true })),
-                pagination: pageMeta(req, total, page, limit),
+                pagination: pageMeta(req, total, 1, Math.max(total, 1)),
                 search: search || ''
             });
         } catch (error) {

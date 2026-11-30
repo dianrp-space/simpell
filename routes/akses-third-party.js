@@ -8,6 +8,7 @@ const { isEditor } = require('../middleware/auth');
 
 const ExcelJS = require('exceljs');
 const { paginate } = require('../utils/paginate');
+const { syncCustomerBandwidth } = require('../utils/syncBandwidth');
 const moment = require('moment');
 
 // GET - Export Excel (Must be before dynamic /:id route)
@@ -161,7 +162,8 @@ router.get('/create', isEditor, async (req, res) => {
 // POST / - Store new data
 router.post('/', isEditor, async (req, res) => {
     try {
-        await AksesThirdParty.create(req.body);
+        const created = await AksesThirdParty.create(req.body);
+        await syncCustomerBandwidth(created.pelanggan_id, created.bandwidth);
         req.flash('success_msg', 'Data 3rd Party berhasil ditambahkan');
         res.redirect('/akses-third-party');
     } catch (error) {
@@ -229,6 +231,8 @@ router.get('/:id', async (req, res) => {
 router.put('/:id', isEditor, async (req, res) => {
     try {
         await AksesThirdParty.update(req.body, { where: { id: req.params.id } });
+        const saved = await AksesThirdParty.findByPk(req.params.id, { attributes: ['pelanggan_id', 'bandwidth'] });
+        if (saved) await syncCustomerBandwidth(saved.pelanggan_id, saved.bandwidth);
         req.flash('success_msg', 'Data berhasil diperbarui');
         if (req.query.return_url) {
             return res.redirect(req.query.return_url);

@@ -180,6 +180,8 @@
                                             <% } else { %>
                                                 <span class="text-gray-400"><%= coordinateText || '-' %></span>
                                             <% } %>
+                                        <% } else if (column.key === 'keterangan') { %>
+                                            <%- formatText(item.keterangan) %>
                                         <% } else { %>
                                             <%= item[column.key] == null || item[column.key] === '' ? '-' : String(item[column.key]).replace(/\s+/g, ' ') %>
                                         <% } %>

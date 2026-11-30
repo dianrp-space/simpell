@@ -4,7 +4,8 @@ const { AksesFo, AksesFoNode, Pelanggan } = require('../models');
 const { Op } = require('sequelize');
 const { isEditor } = require('../middleware/auth');
 const ExcelJS = require('exceljs');
-const { pageState, pageMeta } = require('../utils/paginate');
+const { pageMeta } = require('../utils/paginate');
+const { syncCustomerBandwidth } = require('../utils/syncBandwidth');
 
 const JENIS_BY_BASE = {
     '/akses-fo': 'FO',
@@ -244,7 +245,6 @@ router.get('/', async (req, res) => {
         }
         where.jenis = req.aksesJenis;
 
-        const { page, limit, offset } = pageState(req);
         const total = await AksesFoNode.count({ where });
         const nodes = await AksesFoNode.findAll({
             where,
@@ -253,15 +253,13 @@ router.get('/', async (req, res) => {
                 as: 'ports',
                 separate: true
             }],
-            order: [['node', 'ASC']],
-            limit,
-            offset
+            order: [['node', 'ASC']]
         });
 
         res.render('akses-fo/index', {
             title: `${TITLE_BY_JENIS[req.aksesJenis]} - SIMPELL`,
             nodes,
-            pagination: pageMeta(req, total, page, limit),
+            pagination: pageMeta(req, total, 1, Math.max(total, 1)),
             search: search || ''
         });
     } catch (error) {
@@ -457,6 +455,7 @@ router.post('/node/:nodeId/port', isEditor, async (req, res) => {
         if (payload.pelanggan_id === '') payload.pelanggan_id = null;
 
         await AksesFo.create(payload);
+        await syncCustomerBandwidth(payload.pelanggan_id, payload.bandwidth);
         req.flash('success_msg', 'Port OLT berhasil ditambahkan');
         res.redirect(baseForJenis(nodeData.jenis) + '/node/' + nodeData.id);
     } catch (error) {
@@ -522,6 +521,8 @@ router.put('/:id', isEditor, async (req, res) => {
         if (payload.pelanggan_id === '') payload.pelanggan_id = null;
 
         await AksesFo.update(payload, { where: { id: req.params.id } });
+        const saved = await AksesFo.findByPk(req.params.id, { attributes: ['pelanggan_id', 'bandwidth'] });
+        if (saved) await syncCustomerBandwidth(saved.pelanggan_id, saved.bandwidth);
         req.flash('success_msg', 'Data berhasil diperbarui');
         if (req.query.return_url) {
             return res.redirect(req.query.return_url);

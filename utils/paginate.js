@@ -50,12 +50,9 @@ function pageMeta(req, total, page, limit) {
 }
 
 async function paginate(Model, req, options = {}) {
-    const { page, limit, offset } = pageState(req, options.limit);
     const query = {
         where: options.where || {},
         order: options.order,
-        limit,
-        offset,
         distinct: options.distinct !== false
     };
     if (options.include) query.include = options.include;
@@ -65,7 +62,7 @@ async function paginate(Model, req, options = {}) {
 
     const result = await Model.findAndCountAll(query);
     const total = Array.isArray(result.count) ? result.count.length : result.count;
-    return { rows: result.rows, pagination: pageMeta(req, total, page, limit) };
+    return { rows: result.rows, pagination: pageMeta(req, total, 1, Math.max(total, 1)) };
 }
 
 module.exports = { PAGE_SIZE, pageState, pageMeta, paginate };

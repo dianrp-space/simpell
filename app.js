@@ -309,6 +309,9 @@ try {
             const spliterImport = await importSpliterIfEmpty();
             if (spliterImport) console.log(`Imported DATA SPLITTER ${spliterImport}`);
             await backfillAdminNotifications();
+            const { fillEmptyCustomerBandwidth } = require('./utils/syncBandwidth');
+            const filledBandwidth = await fillEmptyCustomerBandwidth();
+            if (filledBandwidth) console.log(`Synced bandwidth to ${filledBandwidth} Data Customer`);
             await ensureAdmin();
             // 3. Jalankan Server
             server.listen(PORT, () => {

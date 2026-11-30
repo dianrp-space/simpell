@@ -1,34 +1,60 @@
 const express = require('express');
 const router = express.Router();
 const { RecordGgn, Pelanggan } = require('../models');
-const { Op } = require('sequelize');
 const { isEditor } = require('../middleware/auth');
 const { scopePartner, findForPartner } = require('../utils/mitraScope');
 
 const ExcelJS = require('exceljs');
 const { paginate } = require('../utils/paginate');
 const moment = require('moment');
+const sequelize = require('../config/database');
+const { readList, buildWhere, columnMeta, listHref } = require('../utils/listState');
 
 const STATUSES = ['Pending', 'Progress', 'Done', 'Cancelled'];
 const AKSES_TYPES = ['FO', 'VSAT Starlink', 'M2M', 'SOLTEM', 'VSAT TDMA', 'SCPC'];
+const BASE = '/record-ggn';
+const COLUMNS = [
+    { key: 'tanggal', label: 'Tanggal' },
+    { key: 'case_type', label: 'Case' },
+    { key: 'no_ticket', label: 'No Ticket' },
+    { key: 'no_jaringan', label: 'No Jaringan' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'history_kontak_pic', label: 'History & Kontak PIC' },
+    { key: 'rfo', label: 'RFO' },
+    { key: 'akses', label: 'Akses' },
+    { key: 'pj', label: 'PJ' },
+    { key: 'status', label: 'Status' },
+    { key: 'durasi_progress', label: 'Durasi Progres' }
+];
+const LIST_OPTIONS = {
+    statuses: STATUSES,
+    sort: 'tanggal',
+    dir: 'desc',
+    sequelize,
+    dateField: 'tanggal',
+    searchFields: ['case_type', 'no_ticket', 'no_jaringan', 'customer', 'history_kontak_pic', 'rfo', 'akses', 'pj', 'durasi_progress'],
+    fieldMap: {
+        no_jaringan: '$pelanggan.no_jaringan$',
+        customer: '$pelanggan.nama_pelanggan$'
+    }
+};
+
+function listOrder(state) {
+    const dir = state.sorting ? state.dir : 'DESC';
+    const key = state.sorting ? state.sortKey : 'tanggal';
+    if (key === 'no_jaringan') return [[{ model: Pelanggan, as: 'pelanggan' }, 'no_jaringan', dir], ['id', 'DESC']];
+    if (key === 'customer') return [[{ model: Pelanggan, as: 'pelanggan' }, 'nama_pelanggan', dir], ['id', 'DESC']];
+    return [[key, dir], ['id', 'DESC']];
+}
 
 router.get('/export', async (req, res) => {
     try {
-        const { search, status } = req.query;
-        const where = {};
-        if (status && STATUSES.includes(status)) where.status = status;
-        if (search) {
-            where[Op.or] = [
-                { no_ticket: { [Op.like]: `%${search}%` } },
-                { '$pelanggan.nama_pelanggan$': { [Op.like]: `%${search}%` } },
-                { '$pelanggan.no_jaringan$': { [Op.like]: `%${search}%` } }
-            ];
-        }
-
+        const state = readList(req.query, COLUMNS, LIST_OPTIONS);
         const data = await RecordGgn.findAll({
-            where: scopePartner(where, req, RecordGgn),
-            order: [['tanggal', 'DESC']],
-            include: [{ model: Pelanggan, as: 'pelanggan' }]
+            where: scopePartner(buildWhere(state, LIST_OPTIONS), req, RecordGgn),
+            order: listOrder(state),
+            include: [{ model: Pelanggan, as: 'pelanggan' }],
+            subQuery: false
         });
 
         const workbook = new ExcelJS.Workbook();
@@ -83,19 +109,10 @@ router.get('/export', async (req, res) => {
 
 router.get('/', async (req, res) => {
     try {
-        const { search, status } = req.query;
-        const where = {};
-        if (status && STATUSES.includes(status)) where.status = status;
-        if (search) {
-            where[Op.or] = [
-                { no_ticket: { [Op.like]: `%${search}%` } },
-                { '$pelanggan.nama_pelanggan$': { [Op.like]: `%${search}%` } },
-                { '$pelanggan.no_jaringan$': { [Op.like]: `%${search}%` } }
-            ];
-        }
+        const state = readList(req.query, COLUMNS, LIST_OPTIONS);
         const { rows, pagination } = await paginate(RecordGgn, req, {
-            where: scopePartner(where, req, RecordGgn),
-            order: [['tanggal', 'DESC']],
+            where: scopePartner(buildWhere(state, LIST_OPTIONS), req, RecordGgn),
+            order: listOrder(state),
             include: [{ model: Pelanggan, as: 'pelanggan' }],
             subQuery: false
         });
@@ -103,17 +120,26 @@ router.get('/', async (req, res) => {
             title: 'Record GGN & PM - SIMPELL',
             data: rows,
             pagination,
-            search: search || '',
-            status: status || '',
-            statuses: STATUSES
+            search: state.search,
+            status: state.status,
+            statuses: STATUSES,
+            filters: state.filters,
+            sort: state.sorting ? state.sortKey : '',
+            dir: state.sorting ? state.dir.toLowerCase() : '',
+            columns: columnMeta(BASE, state, COLUMNS),
+            exportHref: listHref(BASE + '/export', state)
         });
-    } catch (error) { req.flash('error_msg', 'Gagal memuat data'); res.redirect('/'); }
+    } catch (error) {
+        console.error('Record GGN List Error:', error);
+        req.flash('error_msg', 'Gagal memuat data');
+        res.redirect('/');
+    }
 });
 
 router.get('/create', isEditor, async (req, res) => {
     const cases = await RecordGgn.findAll({ attributes: ['case_type'], group: ['case_type'], raw: true });
     const pelangganList = await Pelanggan.findAll({
-        attributes: ['id', 'no_jaringan', 'nama_pelanggan'],
+        attributes: ['id', 'no_jaringan', 'nama_pelanggan', 'status'],
         order: [['nama_pelanggan', 'ASC']]
     });
 
@@ -150,7 +176,7 @@ router.get('/:id/edit', isEditor, async (req, res) => {
 
         const cases = await RecordGgn.findAll({ attributes: ['case_type'], group: ['case_type'], raw: true });
         const pelangganList = await Pelanggan.findAll({
-            attributes: ['id', 'no_jaringan', 'nama_pelanggan'],
+            attributes: ['id', 'no_jaringan', 'nama_pelanggan', 'status'],
             order: [['nama_pelanggan', 'ASC']]
         });
 
@@ -176,7 +202,7 @@ router.get('/:id', async (req, res) => {
         const dbAkses = await RecordGgn.findAll({ attributes: ['akses'], group: ['akses'], raw: true });
         const allAkses = [...new Set([...AKSES_TYPES, ...dbAkses.map(a => a.akses).filter(Boolean)])].sort();
         const pelangganList = await Pelanggan.findAll({
-            attributes: ['id', 'no_jaringan', 'nama_pelanggan'],
+            attributes: ['id', 'no_jaringan', 'nama_pelanggan', 'status'],
             order: [['nama_pelanggan', 'ASC']]
         });
 

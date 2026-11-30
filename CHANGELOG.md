@@ -2,6 +2,29 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-11-30
+
+### Tabel
+
+- Pagination dihilangkan di semua tabel. Seluruh data langsung tampil saat halaman dibuka.
+- Jumlah total tetap tertulis di bawah tabel.
+
+### Record GGN & PM
+
+- Setiap kolom punya kotak filter seperti Data Customer. Status memakai pilihan, dan klik judul kolom mengurutkan data.
+- Pencarian atas, Reset, dan unduhan Excel mengikuti filter yang sedang aktif.
+- Saat data diedit, nomor jaringan yang sudah dipilih menampilkan status customernya.
+
+### Akses Network
+
+- Bandwidth yang diisi di Akses FO, P2P, Direct LAN, FO Xconnect, dan 3rd Party ikut tersimpan ke Data Customer yang terhubung.
+- Isian bandwidth yang dikosongkan tidak menghapus nilai yang sudah ada di Data Customer.
+- Saat server mulai, customer yang bandwidthnya masih kosong diisi dari data akses terbaru.
+
+### Pendingan MS FO Kepri
+
+- Baris baru di kolom Keterangan tampil sebagai baris baru, tidak disambung menjadi satu baris.
+
 ## 2026-11-19
 
 ### Data Customer

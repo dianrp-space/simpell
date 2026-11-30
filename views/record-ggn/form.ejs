@@ -81,10 +81,10 @@
                                         </div>
                                         <!-- Selected Pelanggan Display -->
                                         <div id="selected_pelanggan"
-                                                class="mt-2 <%= data && data.no_jaringan ? '' : 'hidden' %>">
+                                                class="mt-2 <%= data && data.pelanggan ? '' : 'hidden' %>">
                                                 <div
                                                         class="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg">
-                                                        <svg class="w-4 h-4 text-blue-500" fill="none"
+                                                        <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none"
                                                                 stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round"
                                                                         stroke-width="2"
@@ -94,9 +94,12 @@
                                                         <span id="selected_text"
                                                                 class="text-sm text-blue-700 dark:text-blue-300">
                                                                 <% if (data && data.pelanggan) { %>
-                                                                        <%= data.pelanggan.no_jaringan %> - <%=
-                                                                                        data.pelanggan.nama_pelanggan %>
-                                                                                        <% } %>
+                                                                        <%= data.pelanggan.no_jaringan %> - <%= data.pelanggan.nama_pelanggan %>
+                                                                <% } %>
+                                                        </span>
+                                                        <span id="selected_status"
+                                                                class="shrink-0 inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold <%= data && data.pelanggan && data.pelanggan.status === 'Active' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : (data && data.pelanggan && data.pelanggan.status === 'Suspended' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200') %>">
+                                                                <%= data && data.pelanggan ? (data.pelanggan.status || '-') : '' %>
                                                         </span>
                                                         <button type="button" id="clear_pelanggan"
                                                                 class="ml-auto text-blue-500 hover:text-blue-700">
@@ -160,7 +163,20 @@
                                                 const pelangganIdInput = document.getElementById('pelanggan_id');
                                                 const selectedContainer = document.getElementById('selected_pelanggan');
                                                 const selectedText = document.getElementById('selected_text');
+                                                const selectedStatus = document.getElementById('selected_status');
                                                 const clearButton = document.getElementById('clear_pelanggan');
+
+                                                function showStatus(status) {
+                                                        if (!selectedStatus) return;
+                                                        selectedStatus.textContent = status || '-';
+                                                        selectedStatus.className = 'shrink-0 inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ' + (
+                                                                status === 'Active'
+                                                                        ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                                                                        : (status === 'Suspended'
+                                                                                ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                                                                                : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200')
+                                                        );
+                                                }
 
                                                 function filterPelanggan(query) {
                                                         const filtered = pelangganList.filter(p =>
@@ -173,9 +189,9 @@
                                                         } else {
                                                                 dropdown.innerHTML = filtered.map(p => `
                                                                         <div class="pelanggan-item px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-700 last:border-0"
-                                                                             data-id="${p.id}" data-no="${p.no_jaringan}" data-nama="${p.nama_pelanggan}">
+                                                                             data-id="${p.id}" data-no="${p.no_jaringan}" data-nama="${p.nama_pelanggan}" data-status="${p.status || ''}">
                                                                                 <div class="font-medium text-sm text-gray-900 dark:text-white">${p.no_jaringan}</div>
-                                                                                <div class="text-sm text-gray-500 dark:text-gray-400">${p.nama_pelanggan}</div>
+                                                                                <div class="text-sm text-gray-500 dark:text-gray-400">${p.nama_pelanggan}${p.status ? ' · ' + p.status : ''}</div>
                                                                         </div>
                                                                 `).join('');
                                                         }
@@ -203,12 +219,12 @@
                                                                 const id = item.dataset.id;
                                                                 const no = item.dataset.no;
                                                                 const nama = item.dataset.nama;
+                                                                const status = item.dataset.status;
 
-                                                                // noJaringanInput.value = no; // Removed
-                                                                // namaPelangganInput.value = nama; // Removed
                                                                 pelangganIdInput.value = id;
 
                                                                 selectedText.textContent = `${no} - ${nama}`;
+                                                                showStatus(status);
                                                                 selectedContainer.classList.remove('hidden');
 
                                                                 searchInput.value = '';
@@ -255,9 +271,7 @@
                                                 class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                                                 <% const statuses=['Pending', 'Progress' , 'Done' , 'Cancelled' ]; %>
                                                         <% statuses.forEach(s=> { %>
-                                                                <option value="<%= s %>" <%=(data && data.status===s)
-                                                                        ? 'selected' : (s==='Done' ? 'selected' : '' )
-                                                                        %>><%= s %>
+                                                                <option value="<%= s %>" <%= (data ? data.status === s : s === 'Done') ? 'selected' : '' %>><%= s %>
                                                                 </option>
                                                                 <% }); %>
                                         </select>

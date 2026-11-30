@@ -5,7 +5,7 @@ const RadioLinkClient = require('../models/RadioLinkClient');
 const Pelanggan = require('../models/Pelanggan');
 const { Op } = require('sequelize');
 const ExcelJS = require('exceljs');
-const { pageState, pageMeta } = require('../utils/paginate');
+const { pageMeta } = require('../utils/paginate');
 
 // GET - Export Excel (Must be before dynamic /:id route)
 router.get('/export', async (req, res) => {
@@ -163,7 +163,6 @@ router.get('/', async (req, res) => {
             };
         }
 
-        const { page, limit, offset } = pageState(req);
         const filterInclude = search ? [{
             model: RadioLinkClient,
             as: 'clients',
@@ -180,9 +179,7 @@ router.get('/', async (req, res) => {
         const idQuery = {
             attributes: ['id', 'nama_ap'],
             where,
-            order: [['nama_ap', 'ASC']],
-            limit,
-            offset
+            order: [['nama_ap', 'ASC']]
         };
         if (filterInclude.length) {
             idQuery.include = filterInclude;
@@ -205,7 +202,7 @@ router.get('/', async (req, res) => {
         res.render('radio-link/index', {
             title: 'Radio Link - SIMPELL',
             data,
-            pagination: pageMeta(req, total, page, limit),
+            pagination: pageMeta(req, total, 1, Math.max(total, 1)),
             search // Pass search term to view
         });
     } catch (error) {

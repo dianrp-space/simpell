@@ -39,12 +39,16 @@ function dateClause(sequelize, field, value) {
     );
 }
 
+function columnName(field, options) {
+    return (options.fieldMap && options.fieldMap[field]) || field;
+}
+
 function buildWhere(state, options = {}) {
     const and = [];
     const searchFields = options.searchFields || [];
     if (state.search && searchFields.length) {
         const pattern = likePattern(state.search);
-        const or = searchFields.map((field) => ({ [field]: { [Op.like]: pattern } }));
+        const or = searchFields.map((field) => ({ [columnName(field, options)]: { [Op.like]: pattern } }));
         if (options.dateField && options.sequelize) {
             or.push(dateClause(options.sequelize, options.dateField, state.search));
         }
@@ -56,18 +60,19 @@ function buildWhere(state, options = {}) {
             and.push(dateClause(options.sequelize, field, value));
             return;
         }
+        const column = columnName(field, options);
         if (options.numericFields && options.numericFields.includes(field) && options.sequelize) {
             if (value === '-') {
-                and.push({ [field]: null });
+                and.push({ [column]: null });
                 return;
             }
             and.push(options.sequelize.where(
-                options.sequelize.cast(options.sequelize.col(field), 'CHAR'),
+                options.sequelize.cast(options.sequelize.col(column), 'CHAR'),
                 { [Op.like]: likePattern(value) }
             ));
             return;
         }
-        and.push(textClause(field, value));
+        and.push(textClause(column, value));
     });
     if (options.withStatus !== false && state.status) {
         and.push({ [options.statusField || 'status']: state.status });
