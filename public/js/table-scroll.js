@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const label = headerLabel(th);
             if (isAction(label)) return Math.max(MIN, actionFloor(table, index, th));
             const floor = Math.max(MIN, headerWidth(th));
+            if (th.hasAttribute('data-col-fit')) return floor;
             if (th.querySelector('[data-col-filter], select')) return Math.max(floor, 168);
             return floor;
         });

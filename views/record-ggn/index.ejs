@@ -114,7 +114,7 @@
                 class="sticky top-0 z-50 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-sm">
                 <tr>
                     <% columns.forEach(function (column) { %>
-                        <th class="px-3 py-3 text-left align-top"<% if (column.active) { %> aria-sort="<%= column.direction === 'asc' ? 'ascending' : 'descending' %>"<% } %>>
+                        <th class="px-3 py-3 text-left align-top"<% if (column.key === 'tanggal' || column.key === 'case_type') { %> data-col-fit<% } %><% if (column.active) { %> aria-sort="<%= column.direction === 'asc' ? 'ascending' : 'descending' %>"<% } %>>
                             <div class="col-head">
                                 <a href="<%= column.href %>" data-col-label
                                     class="inline-flex items-center gap-1 text-sm font-semibold <%= column.active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' %>">
@@ -174,11 +174,11 @@
                         <% data.forEach(item=> { %>
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-sm">
                                 <td
-                                    class="px-6 py-4 text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap align-top">
+                                    class="px-3 py-4 text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap align-top">
                                     <%= item.tanggal ? moment(item.tanggal).format('DD/MM/YY') : '-' %>
                                 </td>
                                 <td
-                                    class="px-6 py-4 text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap align-top">
+                                    class="px-3 py-4 text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap align-top">
                                     <%= item.case_type || '-' %>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap align-top">
