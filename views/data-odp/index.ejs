@@ -80,6 +80,107 @@
         }
     </script>
 
+    <% var odpPoints = (data || []).filter(function (item) {
+        return item.latitude && item.longitude && !isNaN(parseFloat(item.latitude)) && !isNaN(parseFloat(item.longitude));
+    }).map(function (item, index) {
+        return {
+            lat: parseFloat(item.latitude),
+            lng: parseFloat(item.longitude),
+            name: item.nama_odp || ('ODP ' + (index + 1)),
+            detail: item.datek_core || '',
+            index: index + 1
+        };
+    }); %>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <% if (odpPoints.length > 0) { %>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+            <div class="px-4 md:px-6 py-3 md:py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between">
+                <h3 class="font-semibold text-gray-900 dark:text-white text-sm md:text-base flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Peta Lokasi ODP</span>
+                </h3>
+                <button type="button" id="toggleMapBtn" onclick="toggleOdpMap()"
+                    class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                    Sembunyikan
+                </button>
+            </div>
+            <div id="leafletMapContainer" class="relative z-0 h-[450px] w-full bg-gray-100 dark:bg-gray-900">
+                <div id="leafletMap" style="height: 100%; width: 100%;"></div>
+            </div>
+            <div id="mapFooter" class="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Menampilkan <strong><%= odpPoints.length %></strong> titik ODP yang punya koordinat</p>
+            </div>
+        </div>
+        <script type="application/json" id="odpMapData"><%- JSON.stringify(odpPoints).replace(/</g, '\\u003c') %></script>
+        <script>
+            (function () {
+                var points = JSON.parse(document.getElementById('odpMapData').textContent || '[]');
+                if (!points.length || typeof L === 'undefined') return;
+
+                function escapeHtml(value) {
+                    return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                }
+
+                var map = L.map('leafletMap');
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(map);
+
+                var markers = points.map(function (point) {
+                    var icon = L.divIcon({
+                        className: 'odp-marker',
+                        html: '<div style="background:#2563eb;width:28px;height:28px;border-radius:50%;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;font-size:11px;">' + point.index + '</div>',
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14],
+                        popupAnchor: [0, -14]
+                    });
+                    var detail = escapeHtml(point.detail).replace(/\n/g, '<br>');
+                    var popup = '<div style="min-width:180px;">' +
+                        '<div style="font-weight:600;margin-bottom:4px;color:#1e40af;">' + point.index + '. ' + escapeHtml(point.name) + '</div>' +
+                        (detail ? '<div style="font-size:12px;color:#6b7280;margin-bottom:6px;">' + detail + '</div>' : '') +
+                        '<div style="font-size:11px;font-family:monospace;color:#4b5563;">' + point.lat.toFixed(6) + ', ' + point.lng.toFixed(6) + '</div>' +
+                        '<a href="https://www.google.com/maps?q=' + point.lat + ',' + point.lng + '" target="_blank" style="display:inline-block;margin-top:8px;font-size:11px;color:#2563eb;text-decoration:none;">Buka di Google Maps</a>' +
+                        '</div>';
+                    return L.marker([point.lat, point.lng], { icon: icon }).addTo(map).bindPopup(popup);
+                });
+
+                var group = L.featureGroup(markers);
+                map.fitBounds(group.getBounds().pad(0.2));
+                if (points.length === 1) map.setView([points[0].lat, points[0].lng], 16);
+                window.odpMap = map;
+            })();
+
+            function toggleOdpMap() {
+                var container = document.getElementById('leafletMapContainer');
+                var footer = document.getElementById('mapFooter');
+                var button = document.getElementById('toggleMapBtn');
+                var hidden = container.classList.toggle('hidden');
+                footer.classList.toggle('hidden', hidden);
+                button.textContent = hidden ? 'Tampilkan' : 'Sembunyikan';
+                if (!hidden && window.odpMap) setTimeout(function () { window.odpMap.invalidateSize(); }, 100);
+            }
+        </script>
+    <% } else if (data && data.length) { %>
+        <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-xl p-4 flex items-start gap-3">
+            <svg class="w-5 h-5 text-yellow-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div>
+                <h4 class="text-sm font-semibold text-yellow-800 dark:text-yellow-300">Peta Tidak Muncul</h4>
+                <p class="text-xs text-yellow-700 dark:text-yellow-400 mt-1">Belum ada ODP dengan koordinat. Isi latitude dan longitude supaya titiknya tampil di peta.</p>
+            </div>
+        </div>
+    <% } %>
+
     <!-- Table -->
     <div
         class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
