@@ -4,6 +4,11 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-11-30
 
+### Peta
+
+- Tombol Fullscreen ditambahkan di peta Data ODP, Data Core Remote, dan Data Core Trunk.
+- Peta dapat diperbesar memenuhi layar dan ditutup lewat tombol Keluar atau tombol Esc.
+
 ### Tabel
 
 - Pagination dihilangkan di semua tabel. Seluruh data langsung tampil saat halaman dibuka.

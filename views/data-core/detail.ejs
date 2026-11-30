@@ -45,6 +45,30 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
+    <style>
+        body.map-fullscreen-open {
+            overflow: hidden;
+        }
+
+        #mapSection.map-fullscreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #mapSection.map-fullscreen #leafletMapContainer {
+            flex: 1 1 auto;
+            height: auto;
+            min-height: 0;
+        }
+    </style>
+
     <!-- Interactive Map Section (LeafletJS with OpenStreetMap) -->
     <% var mapSectors=(data.sectors || []).filter(function(s) { return s.latitude && s.longitude &&
         String(s.latitude).trim() !=='' && String(s.longitude).trim() !=='' && !isNaN(parseFloat(s.latitude)) &&
@@ -68,10 +92,21 @@
                         </svg>
                         <span>Jalur Infrastruktur Kabel Fiber</span>
                     </h3>
-                    <button type="button" id="toggleMapBtn" onclick="toggleLeafletMap()"
-                        class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
-                        Sembunyikan
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="toggleMapBtn" onclick="toggleLeafletMap()"
+                            class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                            Sembunyikan
+                        </button>
+                        <button type="button" id="mapFullscreenBtn" onclick="toggleMapFullscreen()" title="Perbesar peta"
+                            class="inline-flex items-center gap-1 text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                            <svg id="mapFullscreenIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 8V5a1 1 0 011-1h3m8 0h3a1 1 0 011 1v3m0 8v3a1 1 0 01-1 1h-3m-8 0H5a1 1 0 01-1-1v-3">
+                                </path>
+                            </svg>
+                            <span id="mapFullscreenLabel">Fullscreen</span>
+                        </button>
+                    </div>
                 </div>
                 <div id="leafletMapContainer" class="relative z-0 h-[450px] w-full bg-gray-100 dark:bg-gray-900">
                     <div id="leafletMap" style="height: 100%; width: 100%;"></div>
@@ -690,6 +725,46 @@
                         btn.textContent = 'Tampilkan';
                     }
                 }
+
+                function toggleMapFullscreen() {
+                    var section = document.getElementById('mapSection');
+                    if (!section) return;
+
+                    var active = section.classList.toggle('map-fullscreen');
+                    document.body.classList.toggle('map-fullscreen-open', active);
+
+                    if (active) {
+                        // Pastikan peta tidak dalam keadaan tersembunyi
+                        var container = document.getElementById('leafletMapContainer');
+                        var footer = document.getElementById('mapFooter');
+                        var toggleBtn = document.getElementById('toggleMapBtn');
+                        if (container && container.classList.contains('hidden')) {
+                            container.classList.remove('hidden');
+                            if (footer) footer.classList.remove('hidden');
+                            if (toggleBtn) toggleBtn.textContent = 'Sembunyikan';
+                        }
+                    }
+
+                    var label = document.getElementById('mapFullscreenLabel');
+                    var icon = document.getElementById('mapFullscreenIcon');
+                    if (label) label.textContent = active ? 'Keluar' : 'Fullscreen';
+                    if (icon) {
+                        icon.innerHTML = active
+                            ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9V5a1 1 0 00-1-1H5m10 0h3a1 1 0 011 1v3m0 10v-3a1 1 0 00-1-1h-3M9 9H5a1 1 0 00-1 1v3m0 6v-3a1 1 0 011-1h3"></path>'
+                            : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V5a1 1 0 011-1h3m8 0h3a1 1 0 011 1v3m0 8v3a1 1 0 01-1 1h-3m-8 0H5a1 1 0 01-1-1v-3"></path>';
+                    }
+
+                    if (window.leafletMapInstance) {
+                        setTimeout(function () { window.leafletMapInstance.invalidateSize(); }, 150);
+                    }
+                }
+
+                document.addEventListener('keydown', function (event) {
+                    var section = document.getElementById('mapSection');
+                    if (event.key === 'Escape' && section && section.classList.contains('map-fullscreen')) {
+                        toggleMapFullscreen();
+                    }
+                });
             </script>
             <% } else { %>
                 <div
