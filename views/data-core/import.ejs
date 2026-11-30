@@ -1,0 +1,29 @@
+<div class="max-w-2xl space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="<%= base %>" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+            <svg class="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Impor <%= heading %></h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Satu sheet adalah satu jaringan. Sheet yang diawali Trunk masuk Data Core Trunk. Sheet lain masuk Data Core Remote.</p>
+        </div>
+    </div>
+
+    <section class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-6 space-y-5">
+        <form action="<%= base %>/import" method="POST" enctype="multipart/form-data" class="space-y-4"
+            onsubmit="return confirmSubmit(this, 'Impor jaringan dari file ini? Jaringan yang sudah punya sector tidak ditimpa.');">
+            <div>
+                <label for="file" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">File Excel</label>
+                <input type="file" name="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required
+                    class="block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-4 file:rounded-lg file:border-0 file:bg-amber-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-amber-700 hover:file:bg-amber-100 dark:file:bg-amber-900/30 dark:file:text-amber-300">
+            </div>
+            <button type="submit"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
+                Impor file
+            </button>
+        </form>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Setiap sheet memakai baris No Jaringan, Nama Lokasi, lalu tabel No, Nama Sector, Koordinat, dan Keterangan. File hanya diproses saat diunggah dan tidak disimpan di aplikasi.</p>
+    </section>
+</div>

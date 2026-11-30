@@ -109,7 +109,6 @@ try {
     const importQcPsbIfEmpty = require('./utils/importQcPsb');
     const importMsFoIfEmpty = require('./utils/importMsFo');
     const importSpliterIfEmpty = require('./utils/importSpliter');
-    const importDataCoreRoutes = require('./utils/importDataCore');
     const dataSpliterRoutes = require('./routes/data-spliter');
 
     const app = express();
@@ -321,10 +320,6 @@ try {
             }
             const spliterImport = await importSpliterIfEmpty();
             if (spliterImport) console.log(`Imported DATA SPLITTER ${spliterImport}`);
-            const coreImport = await importDataCoreRoutes();
-            if (coreImport.remote || coreImport.trunk) {
-                console.log(`Imported Data Core Remote ${coreImport.remote}, Data Core Trunk ${coreImport.trunk}`);
-            }
             await backfillAdminNotifications();
             const { fillEmptyCustomerBandwidth } = require('./utils/syncBandwidth');
             const filledBandwidth = await fillEmptyCustomerBandwidth();

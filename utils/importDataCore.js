@@ -1,11 +1,5 @@
-const fs = require('fs');
-const path = require('path');
 const ExcelJS = require('exceljs');
 const { DataCore, DataCoreSector } = require('../models');
-
-function workbookPath() {
-    return path.join(__dirname, '..', 'data', 'Data_Core_Full_2026-11-10.xlsx');
-}
 
 function cellText(value) {
     if (value == null) return '';
@@ -73,16 +67,15 @@ function readSheet(sheet) {
     };
 }
 
-async function importDataCoreRoutes() {
-    const file = workbookPath();
-    if (!fs.existsSync(file)) return { remote: 0, trunk: 0 };
+async function importDataCoreWorkbook(source) {
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(file);
-    const counts = { remote: 0, trunk: 0 };
+    await workbook.xlsx.load(source);
+    const counts = { remote: 0, trunk: 0, skipped: 0, sheets: 0 };
 
     for (const sheet of workbook.worksheets) {
         const parsed = readSheet(sheet);
         if (!parsed) continue;
+        counts.sheets += 1;
         let record = await DataCore.findOne({
             where: { no_jaringan: parsed.no_jaringan, nama_lokasi: parsed.nama_lokasi }
         });
@@ -107,11 +100,16 @@ async function importDataCoreRoutes() {
                 data_core_id: record.id
             })));
             counts[parsed.jenis] += 1;
+        } else {
+            counts.skipped += 1;
         }
     }
 
+    if (!counts.sheets) {
+        throw new Error('Tidak ada sheet jaringan. File harus berisi No Jaringan, Nama Lokasi, dan tabel sector.');
+    }
     return counts;
 }
 
-module.exports = importDataCoreRoutes;
+module.exports = importDataCoreWorkbook;
 module.exports.routeJenis = routeJenis;

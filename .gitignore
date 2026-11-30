@@ -5,7 +5,6 @@ backups/
 ngrok-simpell.yaml
 public/uploads/
 *.xlsx
-!data/Data_Core_Full_2026-11-10.xlsx
 *.xls
 ~$*
 *:Zone.Identifier

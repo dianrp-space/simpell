@@ -4,7 +4,19 @@ const pelangganChoices = require('../utils/pelangganChoices');
 const { Op } = require('sequelize');
 const { isEditor } = require('../middleware/auth');
 const ExcelJS = require('exceljs');
+const multer = require('multer');
 const { paginate } = require('../utils/paginate');
+const importDataCoreWorkbook = require('../utils/importDataCore');
+
+const uploadExcel = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 20 * 1024 * 1024 },
+    fileFilter(req, file, callback) {
+        const name = (file.originalname || '').toLowerCase();
+        if (name.endsWith('.xlsx')) callback(null, true);
+        else callback(new Error('File harus berformat .xlsx'));
+    }
+});
 
 function createDataCoreRouter(options = {}) {
     const router = express.Router();
@@ -31,6 +43,7 @@ function createDataCoreRouter(options = {}) {
             base,
             heading,
             subtitle,
+            canImport: Boolean(jenis),
             ...extra
         };
     }
@@ -105,6 +118,36 @@ function createDataCoreRouter(options = {}) {
             res.redirect(base);
         }
     });
+
+    if (jenis) {
+        router.get('/import', isEditor, (req, res) => {
+            res.render('data-core/import', view('import', {
+                title: 'Impor ' + heading + ' - SIMPELL'
+            }));
+        });
+
+        router.post('/import', isEditor, (req, res) => {
+            uploadExcel.single('file')(req, res, async (error) => {
+                if (error) {
+                    req.flash('error_msg', error.message || 'Gagal membaca file');
+                    return res.redirect(base + '/import');
+                }
+                if (!req.file) {
+                    req.flash('error_msg', 'Pilih file Excel terlebih dahulu');
+                    return res.redirect(base + '/import');
+                }
+                try {
+                    const result = await importDataCoreWorkbook(req.file.buffer);
+                    req.flash('success_msg', `Impor selesai. Remote ${result.remote} jaringan baru, Trunk ${result.trunk} jaringan baru. ${result.skipped} jaringan yang sudah ada tidak ditimpa.`);
+                    res.redirect(base);
+                } catch (importError) {
+                    console.error('Import data core error:', importError);
+                    req.flash('error_msg', importError.message || 'Gagal impor data core');
+                    res.redirect(base + '/import');
+                }
+            });
+        });
+    }
 
     router.get('/', async (req, res) => {
         try {
