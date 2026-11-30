@@ -84,12 +84,24 @@ try {
             editCoreTitle: 'Edit Core - SIMPELL'
         }
     });
-    const dataCoreRoutes = require('./routes/data-core');
+    const createDataCoreRouter = require('./routes/data-core');
+    const dataCoreRoutes = createDataCoreRouter();
+    const dataCoreRemoteRoutes = createDataCoreRouter({
+        base: '/data-core-remote',
+        jenis: 'remote',
+        heading: 'Data Core Remote',
+        subtitle: 'Peta core per jaringan remote'
+    });
+    const dataCoreTrunkRoutes = createDataCoreRouter({
+        base: '/data-core-trunk',
+        jenis: 'trunk',
+        heading: 'Data Core Trunk',
+        subtitle: 'Peta core per trunk'
+    });
     const profileRoutes = require('./routes/profile');
     const pelangganRoutes = require('./routes/pelanggan');
     const activityLogRoutes = require('./routes/activity-log');
     const changelogRoutes = require('./routes/changelog');
-    const modulKosongRoutes = require('./routes/modul-kosong');
     const qcPsbRoutes = require('./routes/qc-psb');
     const msFoRoutes = require('./routes/ms-fo');
     const pendingMsFoRoutes = require('./routes/pending-ms-fo');
@@ -97,6 +109,7 @@ try {
     const importQcPsbIfEmpty = require('./utils/importQcPsb');
     const importMsFoIfEmpty = require('./utils/importMsFo');
     const importSpliterIfEmpty = require('./utils/importSpliter');
+    const importDataCoreRoutes = require('./utils/importDataCore');
     const dataSpliterRoutes = require('./routes/data-spliter');
 
     const app = express();
@@ -250,8 +263,8 @@ try {
     app.use('/pending-ms-fo', isStaff, pendingMsFoRoutes);
     app.use('/pm-ms-fo', isStaff, pmMsFoRoutes);
     app.use('/data-spliter', isStaff, dataSpliterRoutes);
-    app.use('/data-core-remote', isStaff, modulKosongRoutes);
-    app.use('/data-core-trunk', isStaff, modulKosongRoutes);
+    app.use('/data-core-remote', isStaff, dataCoreRemoteRoutes);
+    app.use('/data-core-trunk', isStaff, dataCoreTrunkRoutes);
     app.use('/akses-vsat-starlink', isStaff, aksesVsatStarlinkRoutes);
     app.use('/akses-soltem', isStaff, aksesM2mRoutes);
     app.use('/akses-m2m', isStaff, aksesM2mRoutes);
@@ -308,6 +321,10 @@ try {
             }
             const spliterImport = await importSpliterIfEmpty();
             if (spliterImport) console.log(`Imported DATA SPLITTER ${spliterImport}`);
+            const coreImport = await importDataCoreRoutes();
+            if (coreImport.remote || coreImport.trunk) {
+                console.log(`Imported Data Core Remote ${coreImport.remote}, Data Core Trunk ${coreImport.trunk}`);
+            }
             await backfillAdminNotifications();
             const { fillEmptyCustomerBandwidth } = require('./utils/syncBandwidth');
             const filledBandwidth = await fillEmptyCustomerBandwidth();

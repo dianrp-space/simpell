@@ -18,6 +18,10 @@ const DataCore = sequelize.define('DataCore', {
         allowNull: false,
         comment: 'Nama lokasi atau pelanggan'
     },
+    jenis: {
+        type: DataTypes.ENUM('remote', 'trunk'),
+        allowNull: true
+    },
     longitude: {
         type: DataTypes.DECIMAL(11, 8),
         allowNull: true
@@ -59,7 +63,7 @@ const DataCoreSector = sequelize.define('DataCoreSector', {
         }
     },
     nama_sector: {
-        type: DataTypes.STRING(100),
+        type: DataTypes.STRING(255),
         allowNull: false,
         comment: 'Nama sector (contoh: K48 T1 C5,C4)'
     },

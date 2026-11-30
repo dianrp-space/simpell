@@ -3,7 +3,7 @@
     <!-- Page Header - Mobile First -->
     <div class="flex flex-col gap-4">
         <div class="flex items-start gap-3">
-            <a href="/data-core"
+            <a href="<%= base %>"
                 class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700 rounded-lg transition-colors flex-shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -23,7 +23,7 @@
                 <!-- Action Buttons in Header -->
                 <div class="flex items-center gap-2">
                     <% if (isEditor) { %>
-                        <a href="/data-core/<%= data.id %>/edit?return_url=/data-core/<%= data.id %>"
+                        <a href="<%= base %>/<%= data.id %>/edit?return_url=<%= base %>/<%= data.id %>"
                             class="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-base font-semibold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-all shadow-sm">
                             <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -70,7 +70,7 @@
                     </h3>
                     <button type="button" id="toggleMapBtn" onclick="toggleLeafletMap()"
                         class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
-                        Toggle Map
+                        Sembunyikan
                     </button>
                 </div>
                 <div id="leafletMapContainer" class="relative z-0 h-[450px] w-full bg-gray-100 dark:bg-gray-900">
@@ -537,7 +537,7 @@
                         if (saveLabel) saveLabel.textContent = 'Menyimpan...';
                         if (saveBtn) saveBtn.disabled = true;
 
-                        fetch('/data-core/' + dataCoreId + '/waypoints', {
+                        fetch('<%= base %>/' + dataCoreId + '/waypoints', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ waypoints: waypointsToSave })
@@ -718,7 +718,7 @@
                                 Daftar Sector (<%= data.sectors ? data.sectors.length : 0 %>)
                             </h3>
                             <% if (isEditor) { %>
-                                <a href="/data-core/<%= data.id %>/sector/create"
+                                <a href="<%= base %>/<%= data.id %>/sector/create"
                                     class="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors w-full sm:w-auto">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -740,7 +740,7 @@
                                 <p class="text-gray-500 dark:text-gray-400 mb-4 text-sm md:text-base">Belum ada sector
                                     untuk jaringan ini</p>
                                 <% if (isEditor) { %>
-                                    <a href="/data-core/<%= data.id %>/sector/create"
+                                    <a href="<%= base %>/<%= data.id %>/sector/create"
                                         class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm md:text-base">
                                         <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
@@ -853,7 +853,7 @@
                                                     <div
                                                         class="bg-gray-50 dark:bg-slate-800/50 px-4 py-2.5 flex items-center justify-end gap-2 border-t border-gray-100 dark:border-slate-600/50 mt-auto">
                                                         <% if (isEditor) { %>
-                                                            <a href="/data-core/<%= data.id %>/sector/<%= sector.id %>/edit"
+                                                            <a href="<%= base %>/<%= data.id %>/sector/<%= sector.id %>/edit"
                                                                 class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-300 text-xs font-medium rounded transition-colors">
                                                                 <svg class="w-3.5 h-3.5" fill="none"
                                                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -865,7 +865,7 @@
                                                                 Edit
                                                             </a>
                                                             <form
-                                                                action="/data-core/<%= data.id %>/sector/<%= sector.id %>?_method=DELETE"
+                                                                action="<%= base %>/<%= data.id %>/sector/<%= sector.id %>?_method=DELETE"
                                                                 method="POST" class="inline"
                                                                 onsubmit="return confirmSubmit(this, 'Hapus sector ini?')">
                                                                 <button type="submit"

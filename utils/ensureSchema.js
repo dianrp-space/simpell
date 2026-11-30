@@ -147,6 +147,21 @@ async function ensureSchema(sequelize) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
     );
     await sequelize.query('DELETE FROM sessions WHERE expires < NOW()');
+
+    const [coreTables] = await sequelize.query(
+        `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'data_core'`
+    );
+    if (coreTables.length && !(await columnExists(sequelize, 'data_core', 'jenis'))) {
+        await sequelize.query("ALTER TABLE data_core ADD COLUMN jenis ENUM('remote','trunk') NULL");
+    }
+    const [sectorTables] = await sequelize.query(
+        `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'data_core_sectors'`
+    );
+    if (sectorTables.length) {
+        await sequelize.query('ALTER TABLE data_core_sectors MODIFY COLUMN nama_sector VARCHAR(255) NOT NULL');
+    }
 }
 
 module.exports = ensureSchema;
