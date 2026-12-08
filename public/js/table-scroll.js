@@ -49,6 +49,13 @@ document.addEventListener('DOMContentLoaded', () => {
             + (parseFloat(style.borderRightWidth) || 0);
     }
 
+    function fixedWidth(th) {
+        if (!th.hasAttribute('data-col-width')) return null;
+        const value = Math.round(Number(th.getAttribute('data-col-width')));
+        if (!Number.isFinite(value) || value <= 0) return null;
+        return Math.max(MIN, value);
+    }
+
     function headerWidth(th) {
         const text = headerLabel(th);
         const style = getComputedStyle(th);
@@ -92,6 +99,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const key = storageKey(ths);
         const saved = readSaved(key, ths.length);
         const floors = ths.map((th, index) => {
+            const fixed = fixedWidth(th);
+            if (fixed) return fixed;
             const label = headerLabel(th);
             if (isAction(label)) return Math.max(MIN, actionFloor(table, index, th));
             const floor = Math.max(MIN, headerWidth(th));
@@ -100,6 +109,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return floor;
         });
         const widths = ths.map((th, index) => {
+            const fixed = fixedWidth(th);
+            if (fixed) return fixed;
             const floor = floors[index];
             const label = headerLabel(th);
             if (saved) return Math.max(floor, saved[index]);
@@ -129,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         ths.forEach((th, index) => {
+            if (fixedWidth(th) !== null) return;
             if (th.querySelector('.col-resizer')) return;
             const handle = document.createElement('span');
             handle.className = 'col-resizer';

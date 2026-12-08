@@ -9,6 +9,9 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Label Sector, Tray, dan Tube di detail ODC ikut menempel di bawah judul tabel saat halaman digulir, jadi konteks posisi core tidak hilang.
 - Tube diurutkan numerik sehingga Tube 1 tampil paling atas, lalu Tube 2, dan seterusnya.
 - Tautan edit Tube memakai nomor tube yang benar, bukan teks `tubeNum`.
+- Struktur ODC Builder tertutup saat halaman dibuka, dan bisa dibuka lewat tombol Tampilkan Builder.
+- Tombol Edit di kepala halaman detail ODC tinggal satu.
+- Kolom Sector, Tray, Tube, dan Core di tabel core dibuat lebih ringkas; kolom isi lainnya tetap lebar.
 
 ## 2026-11-30
 

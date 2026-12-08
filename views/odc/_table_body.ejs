@@ -141,8 +141,8 @@
                                 </td>
 
                                 <td rowspan="<%= totalTrayRows %>"
-                                    class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-top text-center font-medium text-gray-700 dark:text-gray-300 sticky left-[42px] z-20 uppercase text-lg"
-                                    style="border-bottom: 2px solid #D1D5DB;">
+                                    class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-top text-center font-medium text-gray-700 dark:text-gray-300 sticky z-20 uppercase text-lg"
+                                    style="left: 72px; border-bottom: 2px solid #D1D5DB;">
                                     <div class="sticky top-12 flex justify-center">
                                         <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                             <a href="/odc/<%= data.id %>/structure/tray/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/edit"
@@ -157,8 +157,8 @@
 
                                     <% if (isFirstTubeRow) { %>
                                         <td rowspan="12"
-                                            class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky left-[84px] z-20 uppercase text-lg"
-                                            style="background-color: <%= tubeHex %>; color: <%= tubeText %>;">
+                                            class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky z-20 uppercase text-lg"
+                                            style="left: 128px; background-color: <%= tubeHex %>; color: <%= tubeText %>;">
                                             <div class="sticky top-12 flex justify-center">
                                                 <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                                     <a href="/odc/<%= data.id %>/structure/tube/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/<%= tubeNum %>/edit"

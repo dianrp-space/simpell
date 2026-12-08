@@ -64,17 +64,6 @@
                 </div>
             <% }); %>
         </div>
-        <% if (isEditor) { %>
-            <a href="/odc/<%= data.id %>/edit?return_to=/odc/<%= data.id %>"
-                class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                    </path>
-                </svg>
-                Edit
-            </a>
-            <% } %>
 </div>
 
 <!-- Hierarchical Structure Builder -->
@@ -85,15 +74,15 @@
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Struktur ODC Builder</h3>
             <button type="button" onclick="toggleBuilderPanel(this)"
                 class="flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-all">
-                <span id="toggleText">Sembunyikan Builder</span>
+                <span id="toggleText">Tampilkan Builder</span>
                 <svg id="toggleIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor"
-                    viewBox="0 0 24 24">
+                    viewBox="0 0 24 24" style="transform: rotate(180deg);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                 </svg>
             </button>
         </div>
 
-        <div id="builderPanel" class="space-y-6">
+        <div id="builderPanel" class="space-y-6 hidden">
             <!-- STEP 1: ADD SECTOR -->
             <div
                 class="p-4 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-gray-700 dark:to-gray-800 rounded-lg border border-blue-200 dark:border-gray-600">
@@ -237,10 +226,10 @@
                     <thead class="sticky top-0 z-50 bg-white dark:bg-gray-800 shadow-md">
                         <tr
                             class="bg-gradient-to-r from-blue-600 to-blue-700 text-white uppercase text-xs font-semibold tracking-wider">
-                            <th class="px-3 py-3 text-left border-r border-blue-500 w-16">Sector</th>
-                            <th class="px-3 py-3 text-left border-r border-blue-500 w-24">Tray</th>
-                            <th class="px-3 py-3 text-left border-r border-blue-500 w-24">Tube</th>
-                            <th class="px-3 py-3 text-center border-r border-blue-500 w-16">Core</th>
+                            <th data-col-width="72" class="px-2 py-3 text-left border-r border-blue-500 w-16">Sector</th>
+                            <th data-col-width="56" class="px-2 py-3 text-left border-r border-blue-500 w-16">Tray</th>
+                            <th data-col-width="56" class="px-2 py-3 text-left border-r border-blue-500 w-16">Tube</th>
+                            <th data-col-width="56" class="px-2 py-3 text-center border-r border-blue-500 w-12">Core</th>
                             <th class="px-3 py-3 text-center border-r border-blue-500 w-28">Status</th>
                             <th class="px-3 py-3 text-left border-r border-blue-500">Description Core</th>
                             <th class="px-3 py-3 text-left border-r border-blue-500">Destination</th>
