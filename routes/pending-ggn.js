@@ -1,10 +1,43 @@
 const express = require('express');
 const router = express.Router();
 const { PendingGgn, Pelanggan } = require('../models');
-const { Op } = require('sequelize');
 const { isEditor } = require('../middleware/auth');
+const sequelize = require('../config/database');
+const { readList, buildWhere, columnMeta, listHref } = require('../utils/listState');
 
 const STATUSES = ['Pending', 'Progress', 'Done', 'Cancelled'];
+const BASE = '/pending-ggn';
+const COLUMNS = [
+    { key: 'tanggal', label: 'Tanggal' },
+    { key: 'no_ticket', label: 'No Ticket' },
+    { key: 'no_jaringan', label: 'No Jaringan' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'rincian', label: 'Rincian' },
+    { key: 'akses', label: 'Akses' },
+    { key: 'pj', label: 'PJ' },
+    { key: 'status', label: 'Status' },
+    { key: 'keterangan', label: 'Keterangan' }
+];
+const LIST_OPTIONS = {
+    statuses: STATUSES,
+    sort: 'tanggal',
+    dir: 'desc',
+    sequelize,
+    dateField: 'tanggal',
+    searchFields: ['no_ticket', 'no_jaringan', 'customer'],
+    fieldMap: {
+        no_jaringan: '$pelanggan.no_jaringan$',
+        customer: '$pelanggan.nama_pelanggan$'
+    }
+};
+
+function listOrder(state) {
+    const dir = state.sorting ? state.dir : 'DESC';
+    const key = state.sorting ? state.sortKey : 'tanggal';
+    if (key === 'no_jaringan') return [[{ model: Pelanggan, as: 'pelanggan' }, 'no_jaringan', dir], ['id', 'DESC']];
+    if (key === 'customer') return [[{ model: Pelanggan, as: 'pelanggan' }, 'nama_pelanggan', dir], ['id', 'DESC']];
+    return [[key, dir], ['id', 'DESC']];
+}
 
 function blankCoord(value) {
     if (value === undefined || value === null) return null;
@@ -19,21 +52,12 @@ const { paginate } = require('../utils/paginate');
 
 router.get('/export', async (req, res) => {
     try {
-        const { search, status } = req.query;
-        let where = {};
-        if (search) {
-            where[Op.or] = [
-                { no_ticket: { [Op.like]: `%${search}%` } },
-                { '$pelanggan.nama_pelanggan$': { [Op.like]: `%${search}%` } },
-                { '$pelanggan.no_jaringan$': { [Op.like]: `%${search}%` } }
-            ];
-        }
-        if (status) { where.status = status; }
-
+        const state = readList(req.query, COLUMNS, LIST_OPTIONS);
         const data = await PendingGgn.findAll({
-            where,
-            order: [['tanggal', 'DESC']],
-            include: [{ model: Pelanggan, as: 'pelanggan' }]
+            where: buildWhere(state, LIST_OPTIONS),
+            order: listOrder(state),
+            include: [{ model: Pelanggan, as: 'pelanggan' }],
+            subQuery: false
         });
 
         const workbook = new ExcelJS.Workbook();
@@ -84,23 +108,26 @@ router.get('/export', async (req, res) => {
 
 router.get('/', async (req, res) => {
     try {
-        const { search, status } = req.query;
-        let where = {};
-        if (search) {
-            where[Op.or] = [
-                { no_ticket: { [Op.like]: `%${search}%` } },
-                { '$pelanggan.nama_pelanggan$': { [Op.like]: `%${search}%` } },
-                { '$pelanggan.no_jaringan$': { [Op.like]: `%${search}%` } }
-            ];
-        }
-        if (status) { where.status = status; }
+        const state = readList(req.query, COLUMNS, LIST_OPTIONS);
         const { rows, pagination } = await paginate(PendingGgn, req, {
-            where,
-            order: [['tanggal', 'DESC']],
+            where: buildWhere(state, LIST_OPTIONS),
+            order: listOrder(state),
             include: [{ model: Pelanggan, as: 'pelanggan' }],
             subQuery: false
         });
-        res.render('pending-ggn/index', { title: 'Pending GGN & PM - SIMPELL', data: rows, pagination, search: search || '', status: status || '', statuses: STATUSES });
+        res.render('pending-ggn/index', {
+            title: 'Pending GGN & PM - SIMPELL',
+            data: rows,
+            pagination,
+            search: state.search,
+            status: state.status,
+            statuses: STATUSES,
+            filters: state.filters,
+            sort: state.sorting ? state.sortKey : '',
+            dir: state.sorting ? state.dir.toLowerCase() : '',
+            columns: columnMeta(BASE, state, COLUMNS),
+            exportHref: listHref(BASE + '/export', state)
+        });
     } catch (error) { req.flash('error_msg', 'Gagal memuat data'); res.redirect('/'); }
 });
 

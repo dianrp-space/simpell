@@ -15,6 +15,11 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Setiap kolom di tabel core punya kotak filter sendiri. Filter berjalan langsung tanpa memuat ulang halaman dan tetap menjaga baris Sector/Tray/Tube yang digabung.
 - Warna core mengisi penuh sel kolom Core, menggantikan lingkaran kecil, supaya warna tiap baris core lebih mudah dibaca.
 
+### Pending GGN & PM
+
+- Setiap kolom di tabel Pendingan GGN & PM punya kotak filter sendiri. Status memakai pilihan, dan klik judul kolom mengurutkan data.
+- Pencarian atas, Reset, dan unduhan Excel mengikuti filter yang sedang aktif.
+
 ## 2026-11-30
 
 ### Peta

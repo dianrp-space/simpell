@@ -16,7 +16,7 @@
                     Tambah Data
                 </a>
                 <% } %>
-                    <a href="/pending-ggn/export?search=<%= search %>&status=<%= status %>"
+                    <a href="<%= exportHref %>"
                         class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg shadow-lg shadow-green-500/25 transition-all transform hover:scale-[1.02]">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -53,7 +53,14 @@
                         <% }); %>
                 </select>
             </div>
-            <% if (search || status) { %>
+            <% Object.entries(filters).forEach(function (entry) { if (entry[1]) { %>
+                <input type="hidden" name="f_<%= entry[0] %>" value="<%= entry[1] %>">
+            <% } }); %>
+            <% if (sort) { %>
+                <input type="hidden" name="sort" value="<%= sort %>">
+                <input type="hidden" name="dir" value="<%= dir %>">
+            <% } %>
+            <% if (search || status || sort || Object.values(filters).some(Boolean)) { %>
                 <a href="/pending-ggn"
                     class="px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-center">
                     Reset
@@ -92,39 +99,49 @@
 </div>
 
 <!-- Table -->
+<form id="columnFilters" action="/pending-ggn" method="GET">
+    <% if (search) { %><input type="hidden" name="search" value="<%= search %>"><% } %>
+    <% if (sort) { %>
+        <input type="hidden" name="sort" value="<%= sort %>">
+        <input type="hidden" name="dir" value="<%= dir %>">
+    <% } %>
+</form>
 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
     <div class="overflow-auto max-h-[80vh] relative">
         <table class="w-full">
             <thead
                 class="sticky top-0 z-50 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-sm">
                 <tr>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        Tanggal</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        No Ticket</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        No Jaringan</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        Customer</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        Rincian</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        Akses</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        PJ</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        Status</th>
-                    <th
-                        class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        Keterangan</th>
+                    <% columns.forEach(function (column) { %>
+                        <th class="px-3 py-3 text-left align-top"<% if (column.active) { %> aria-sort="<%= column.direction === 'asc' ? 'ascending' : 'descending' %>"<% } %>>
+                            <div class="col-head">
+                                <a href="<%= column.href %>" data-col-label
+                                    class="inline-flex items-center gap-1 text-sm font-semibold <%= column.active ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' %>">
+                                    <%= column.label %>
+                                    <% if (column.direction === 'asc') { %>
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                                    <% } else if (column.direction === 'desc') { %>
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    <% } else { %>
+                                        <svg class="w-3.5 h-3.5 shrink-0 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg>
+                                    <% } %>
+                                </a>
+                                <% if (column.key === 'status') { %>
+                                    <select form="columnFilters" name="status" id="columnStatus"
+                                        class="h-8 w-full px-2 bg-white dark:bg-gray-950 border <%= status ? 'border-blue-500' : 'border-gray-200 dark:border-gray-700' %> rounded-lg text-xs text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-blue-500">
+                                        <option value="">Semua</option>
+                                        <% statuses.forEach(function (item) { %>
+                                            <option value="<%= item %>" <%= status === item ? 'selected' : '' %>><%= item %></option>
+                                        <% }); %>
+                                    </select>
+                                <% } else { %>
+                                    <input form="columnFilters" type="search" name="f_<%= column.key %>" data-col-filter
+                                        value="<%= filters[column.key] || '' %>" placeholder="Cari"
+                                        class="h-8 w-full px-2.5 bg-white dark:bg-gray-950 border <%= filters[column.key] ? 'border-blue-500' : 'border-gray-200 dark:border-gray-700' %> rounded-lg text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-blue-500">
+                                <% } %>
+                            </div>
+                        </th>
+                    <% }); %>
                     <% if (isEditor) { %>
                         <th
                             class="px-3 py-3 text-center text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap sticky right-0 top-0 bg-gray-50 dark:bg-gray-900 z-30 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.1)] w-1">
@@ -135,7 +152,7 @@
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 <% if (data.length===0) { %>
                     <tr>
-                        <td colspan="9" class="px-6 py-12 text-center">
+                        <td colspan="<%= columns.length + (isEditor ? 1 : 0) %>" class="px-6 py-12 text-center">
                             <div class="flex flex-col items-center">
                                 <svg class="w-12 h-12 text-gray-300 dark:text-gray-600 mb-4" fill="none"
                                     stroke="currentColor" viewBox="0 0 24 24">
@@ -243,4 +260,28 @@
         <%- include('../partials/pagination') %>
     </div>
 </div>
+<script>
+    (function () {
+        const columnForm = document.getElementById('columnFilters');
+        if (!columnForm) return;
+        let timer = null;
+        const submitColumns = function () {
+            if (typeof columnForm.requestSubmit === 'function') columnForm.requestSubmit();
+            else columnForm.submit();
+        };
+        document.querySelectorAll('[data-col-filter]').forEach(function (input) {
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(submitColumns, 400);
+            });
+        });
+        const columnStatus = document.getElementById('columnStatus');
+        if (columnStatus) columnStatus.addEventListener('change', submitColumns);
+        columnForm.addEventListener('submit', function () {
+            Array.from(columnForm.elements).forEach(function (el) {
+                if ((el.tagName === 'INPUT' || el.tagName === 'SELECT') && !String(el.value || '').trim()) el.disabled = true;
+            });
+        });
+    })();
+</script>
 </div>
