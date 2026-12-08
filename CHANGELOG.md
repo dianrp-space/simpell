@@ -20,6 +20,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Setiap kolom di tabel Pendingan GGN & PM punya kotak filter sendiri. Status memakai pilihan, dan klik judul kolom mengurutkan data.
 - Pencarian atas, Reset, dan unduhan Excel mengikuti filter yang sedang aktif.
 
+### Pendingan MS FO Kepri
+
+- Kolom Rincian di tabel ikut menampilkan baris baru, sama seperti kolom Keterangan, jadi rincian yang ditulis multi-baris tidak lagi digabung menjadi satu baris.
+
 ## 2026-11-30
 
 ### Peta
