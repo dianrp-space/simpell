@@ -12,6 +12,8 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Struktur ODC Builder tertutup saat halaman dibuka, dan bisa dibuka lewat tombol Tampilkan Builder.
 - Tombol Edit di kepala halaman detail ODC tinggal satu.
 - Kolom Sector, Tray, Tube, dan Core di tabel core dibuat lebih ringkas; kolom isi lainnya tetap lebar.
+- Setiap kolom di tabel core punya kotak filter sendiri. Filter berjalan langsung tanpa memuat ulang halaman dan tetap menjaga baris Sector/Tray/Tube yang digabung.
+- Warna core mengisi penuh sel kolom Core, menggantikan lingkaran kecil, supaya warna tiap baris core lebih mudah dibaca.
 
 ## 2026-11-30
 

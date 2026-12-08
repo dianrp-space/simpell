@@ -236,6 +236,49 @@
                             <th class="px-3 py-3 text-left border-r border-blue-500">Customer</th>
                             <th class="px-3 py-3 text-left border-r border-blue-500">Description</th>
                         </tr>
+                        <tr class="bg-gray-50 dark:bg-gray-900">
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="sector" placeholder="Cari" aria-label="Filter Sector"
+                                    class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="tray" data-odc-match="number" placeholder="Cari" aria-label="Filter Tray"
+                                    class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="tube" data-odc-match="number" placeholder="Cari" aria-label="Filter Tube"
+                                    class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="core" data-odc-match="number" placeholder="Cari" aria-label="Filter Core"
+                                    class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <select data-odc-filter="status" data-odc-match="exact" aria-label="Filter Status"
+                                    class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                                    <option value="">Semua</option>
+                                    <% (statuses || []).forEach(function (s) { %>
+                                        <option value="<%= s %>"><%= s %></option>
+                                    <% }); %>
+                                </select>
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="descCore" placeholder="Cari" aria-label="Filter Description Core"
+                                    class="w-full h-8 px-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="destination" placeholder="Cari" aria-label="Filter Destination"
+                                    class="w-full h-8 px-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="customer" placeholder="Cari" aria-label="Filter Customer"
+                                    class="w-full h-8 px-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                            <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
+                                <input type="search" data-odc-filter="description" placeholder="Cari" aria-label="Filter Description"
+                                    class="w-full h-8 px-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
+                            </th>
+                        </tr>
                     </thead>
                     <%- include('_table_body') %>
                 </table>
@@ -619,6 +662,110 @@
                 const tubeSectorSelect = document.getElementById('tubeSectorSelect');
                 if (tubeSectorSelect && tubeSectorSelect.value) {
                     populateTubeTrays();
+                }
+
+                // --- STICKY LABEL OFFSET (ikut tinggi header + baris filter) ---
+                const odcMatrix = document.getElementById('odcCoreMatrix');
+                function syncOdcHeaderHeight() {
+                    if (!odcMatrix) return;
+                    const thead = odcMatrix.querySelector('thead');
+                    if (thead) odcMatrix.style.setProperty('--odc-head-h', thead.offsetHeight + 'px');
+                }
+                syncOdcHeaderHeight();
+                window.addEventListener('resize', syncOdcHeaderHeight);
+
+                // --- COLUMN FILTERS ---
+                const filterInputs = Array.from(document.querySelectorAll('[data-odc-filter]'));
+                const odcTable = odcMatrix ? odcMatrix.querySelector('table') : null;
+                const dataRows = odcTable
+                    ? Array.from(odcTable.querySelectorAll('tbody > tr[data-odc-row]'))
+                    : [];
+
+                if (filterInputs.length && dataRows.length) {
+                    const noMatchRow = document.getElementById('odcNoMatchRow');
+                    const labels = { sector: new Map(), tray: new Map(), tube: new Map() };
+                    const SEP = '\u001f';
+
+                    function groupKey(row, type) {
+                        const unit = (row.dataset.sector || '') + SEP + (row.dataset.tray || '');
+                        return type === 'tube' ? unit + SEP + (row.dataset.tube || '') : unit;
+                    }
+
+                    // Simpan sel label Sector/Tray/Tube supaya bisa dipindah ke baris pertama yang lolos filter.
+                    dataRows.forEach(function (row) {
+                        row.querySelectorAll('[data-odc-label]').forEach(function (cell) {
+                            labels[cell.dataset.odcLabel].set(groupKey(row, cell.dataset.odcLabel), cell);
+                        });
+                    });
+
+                    function normalise(value) {
+                        return String(value == null ? '' : value).trim().toLowerCase();
+                    }
+
+                    function rowMatches(row) {
+                        for (let i = 0; i < filterInputs.length; i += 1) {
+                            const input = filterInputs[i];
+                            const query = normalise(input.value);
+                            if (!query) continue;
+                            const raw = row.dataset[input.dataset.odcFilter] || '';
+                            if (input.dataset.odcMatch === 'number' && /^\d+$/.test(query)) {
+                                if (Number(raw) !== Number(query)) return false;
+                            } else if (input.dataset.odcMatch === 'exact') {
+                                if (normalise(raw) !== query) return false;
+                            } else if (!normalise(raw).includes(query)) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+
+                    function applyOdcFilters() {
+                        Object.keys(labels).forEach(function (type) {
+                            labels[type].forEach(function (cell) { cell.remove(); });
+                        });
+
+                        const visible = [];
+                        const counts = { sector: new Map(), tray: new Map(), tube: new Map() };
+
+                        dataRows.forEach(function (row) {
+                            const show = rowMatches(row);
+                            row.dataset.odcVisible = show ? '1' : '0';
+                            if (!show) return;
+                            visible.push(row);
+                            ['sector', 'tray', 'tube'].forEach(function (type) {
+                                const key = groupKey(row, type);
+                                counts[type].set(key, (counts[type].get(key) || 0) + 1);
+                            });
+                        });
+
+                        const placed = { sector: new Set(), tray: new Set(), tube: new Set() };
+
+                        visible.forEach(function (row) {
+                            row.style.display = '';
+                            let index = 0;
+                            ['sector', 'tray', 'tube'].forEach(function (type) {
+                                const key = groupKey(row, type);
+                                const cell = labels[type].get(key);
+                                if (!cell || placed[type].has(key)) return;
+                                placed[type].add(key);
+                                cell.rowSpan = counts[type].get(key) || 1;
+                                row.insertBefore(cell, row.children[index] || null);
+                                index += 1;
+                            });
+                        });
+
+                        dataRows.forEach(function (row) {
+                            if (row.dataset.odcVisible !== '1') row.style.display = 'none';
+                        });
+
+                        if (noMatchRow) noMatchRow.style.display = visible.length ? 'none' : '';
+                    }
+
+                    filterInputs.forEach(function (input) {
+                        input.addEventListener('input', applyOdcFilters);
+                        input.addEventListener('change', applyOdcFilters);
+                    });
+                    applyOdcFilters();
                 }
 
                 const scrollKey = 'odc-scroll:' + location.pathname;

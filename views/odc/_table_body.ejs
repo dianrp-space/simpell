@@ -1,4 +1,9 @@
 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+    <tr id="odcNoMatchRow" style="display: none;">
+        <td colspan="9" class="px-6 py-10 text-center text-gray-500 dark:text-gray-400 italic">
+            Tidak ada core yang cocok dengan filter.
+        </td>
+    </tr>
     <% if (!sectors || sectors.length===0) { %>
         <tr>
             <td colspan="10" class="px-6 py-12 text-center">
@@ -63,8 +68,11 @@
                 if (unit.isSectorPlaceholder) {
                 // RENDER SECTOR PLACEHOLDER ROW
                 %>
-                <tr class="bg-gray-50 dark:bg-gray-800/30">
-                    <td class="px-2 py-4 border-r-2 border-gray-400 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/50 align-middle text-center font-bold text-gray-800 dark:text-white"
+                <tr class="bg-gray-50 dark:bg-gray-800/30" data-odc-row data-sector="<%= sectorName %>"
+                    data-tray="" data-tube="" data-core="" data-status="" data-desc-core=""
+                    data-destination="" data-customer="" data-description="">
+                    <td data-odc-label="sector"
+                        class="px-2 py-4 border-r-2 border-gray-400 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/50 align-middle text-center font-bold text-gray-800 dark:text-white"
                         style="writing-mode: vertical-lr; transform: rotate(180deg);">
                         <a href="/odc/<%= data.id %>/structure/sector/<%= encodeURIComponent(sectorName) %>/edit"
                             class="block w-full h-full text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
@@ -87,8 +95,10 @@
                     tubeNumbers.length===0; var totalTrayRows=isTrayPlaceholder ? 1 : tubeNumbers.length * 12; /* Since
                     we split by (Sector, Tray), Sector row span==Tray row span */ var totalSectorRows=totalTrayRows; var
                     isFirstTrayRow=true; if (isTrayPlaceholder) { // TRAY PLACEHOLDER %>
-                    <tr class="bg-gray-50 dark:bg-gray-800/30">
-                        <td rowspan="<%= totalSectorRows %>"
+                    <tr class="bg-gray-50 dark:bg-gray-800/30" data-odc-row data-sector="<%= sectorName %>"
+                        data-tray="<%= trayNum %>" data-tube="" data-core="" data-status="" data-desc-core=""
+                        data-destination="" data-customer="" data-description="">
+                        <td rowspan="<%= totalSectorRows %>" data-odc-label="sector"
                             class="px-2 py-4 border-r-2 border-gray-400 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/50 align-middle text-center font-bold text-gray-800 dark:text-white uppercase text-lg"
                             style="writing-mode: vertical-lr; transform: rotate(180deg);">
                             <a href="/odc/<%= data.id %>/structure/sector/<%= encodeURIComponent(sectorName) %>/edit"
@@ -98,7 +108,8 @@
                             </a>
                         </td>
 
-                        <td class="px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-middle text-center font-medium text-gray-700 dark:text-gray-300 uppercase text-lg"
+                        <td data-odc-label="tray"
+                            class="px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-middle text-center font-medium text-gray-700 dark:text-gray-300 uppercase text-lg"
                             style="writing-mode: vertical-lr; transform: rotate(180deg);">
                             <a href="/odc/<%= data.id %>/structure/tray/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/edit"
                                 class="block w-full h-full hover:text-blue-600 hover:underline cursor-pointer"
@@ -125,11 +136,18 @@
                         - 1) % 12]; var bgColor=colorCSS[coreColorName]; var textColor=(coreColorName==='White' ||
                         coreColorName==='Yellow' || coreColorName==='Aqua' || coreColorName==='Pink' ) ? '#000000'
                         : '#FFFFFF' ; %>
-                        <tr class="group hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                        <tr class="group hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors" data-odc-row
+                            data-sector="<%= sectorName %>" data-tray="<%= trayNum %>" data-tube="<%= tubeNum %>"
+                            data-core="<%= c %>" data-status="<%= core ? (core.status || '') : '' %>"
+                            data-desc-core="<%= core ? (core.description_core || '') : '' %>"
+                            data-destination="<%= core ? (core.destination || '') : '' %>"
+                            data-customer="<%= core ? (core.customer || '') : '' %>"
+                            data-description="<%= core ? (core.description || '') : '' %>">
                             <% if (isFirstTrayRow) { %>
-                                <td rowspan="<%= totalSectorRows %>"
+                                <td rowspan="<%= totalSectorRows %>" data-odc-label="sector"
                                     class="odc-sticky-label px-2 py-4 border-r-2 border-gray-400 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/50 align-top text-center font-bold text-gray-800 dark:text-white sticky left-0 z-20 uppercase text-lg">
-                                    <div class="sticky top-12 flex justify-center">
+                                    <div class="odc-follow sticky flex justify-center"
+                                        style="top: var(--odc-head-h, 84px);">
                                         <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                             <a href="/odc/<%= data.id %>/structure/sector/<%= encodeURIComponent(sectorName) %>/edit"
                                                 class="block w-full h-full text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
@@ -140,10 +158,11 @@
                                     </div>
                                 </td>
 
-                                <td rowspan="<%= totalTrayRows %>"
+                                <td rowspan="<%= totalTrayRows %>" data-odc-label="tray"
                                     class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-top text-center font-medium text-gray-700 dark:text-gray-300 sticky z-20 uppercase text-lg"
                                     style="left: 72px; border-bottom: 2px solid #D1D5DB;">
-                                    <div class="sticky top-12 flex justify-center">
+                                    <div class="odc-follow sticky flex justify-center"
+                                        style="top: var(--odc-head-h, 84px);">
                                         <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                             <a href="/odc/<%= data.id %>/structure/tray/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/edit"
                                                 class="block w-full h-full hover:text-blue-600 hover:underline cursor-pointer"
@@ -156,10 +175,11 @@
                                 <% isFirstTrayRow=false; } %>
 
                                     <% if (isFirstTubeRow) { %>
-                                        <td rowspan="12"
+                                        <td rowspan="12" data-odc-label="tube"
                                             class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky z-20 uppercase text-lg"
                                             style="left: 128px; background-color: <%= tubeHex %>; color: <%= tubeText %>;">
-                                            <div class="sticky top-12 flex justify-center">
+                                            <div class="odc-follow sticky flex justify-center"
+                                                style="top: var(--odc-head-h, 84px);">
                                                 <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                                     <a href="/odc/<%= data.id %>/structure/tube/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/<%= tubeNum %>/edit"
                                                         class="block w-full h-full hover:underline cursor-pointer"
@@ -172,11 +192,9 @@
                                         <% isFirstTubeRow=false; } %>
 
                                             <td
-                                                class="px-2 py-2 border-r border-gray-200 dark:border-gray-700 text-center">
-                                                <div class="w-6 h-6 mx-auto rounded-full flex items-center justify-center shadow-sm text-xs font-bold border border-black/10"
-                                                    style="background-color: <%= bgColor %>; color: <%= textColor %>;">
-                                                    <%= c %>
-                                                </div>
+                                                class="px-1 py-2 border-r border-gray-200 dark:border-gray-700 text-center text-sm font-bold"
+                                                style="background-color: <%= bgColor %>; color: <%= textColor %>;">
+                                                <%= c %>
                                             </td>
 
                                             <% if (core) { %>
