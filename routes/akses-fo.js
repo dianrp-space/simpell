@@ -170,6 +170,7 @@ router.get('/export', async (req, res) => {
                         bandwidth: port.bandwidth || '',
                         keterangan: port.keterangan || ''
                     });
+                    row.getCell('keterangan').alignment = { wrapText: true, vertical: 'top' };
 
                     // Alternating Row Color
                     if ((index + 1) % 2 === 0) {

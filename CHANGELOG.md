@@ -24,6 +24,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 - Kolom Rincian di tabel ikut menampilkan baris baru, sama seperti kolom Keterangan, jadi rincian yang ditulis multi-baris tidak lagi digabung menjadi satu baris.
 
+### Akses FO
+
+- Kolom Keterangan di tabel port menampilkan baris baru sesuai isian, dan unduhan Excel-nya ikut membungkus teks multi-baris.
+
 ## 2026-11-30
 
 ### Peta

@@ -294,8 +294,8 @@
                                     class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 align-top w-1 whitespace-nowrap">
                                     <%= item.bandwidth || '-' %>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 align-top"
-                                    style="vertical-align: top !important; min-width: 200px;"><%- formatText(item.keterangan) %></td>
+                                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 align-top whitespace-pre-line"
+                                    style="vertical-align: top !important; min-width: 200px;"><%= item.keterangan || '-' %></td>
                                 <td
                                     class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 sticky right-0 bg-white dark:bg-gray-800 z-20 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.1)] w-1 whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-2">
