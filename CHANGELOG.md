@@ -2,6 +2,14 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-12-08
+
+### Data ODC
+
+- Label Sector, Tray, dan Tube di detail ODC ikut menempel di bawah judul tabel saat halaman digulir, jadi konteks posisi core tidak hilang.
+- Tube diurutkan numerik sehingga Tube 1 tampil paling atas, lalu Tube 2, dan seterusnya.
+- Tautan edit Tube memakai nomor tube yang benar, bukan teks `tubeNum`.
+
 ## 2026-11-30
 
 ### Peta

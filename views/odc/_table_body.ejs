@@ -83,7 +83,7 @@
                     </td>
                 </tr>
                 <% } else { /* Render Tray */ var tubeNumbers=Object.keys(trayData.tubes).sort(function(a, b) { return
-                    parseInt(a) - parseInt(b); }); var isTrayPlaceholder=trayData.isPlaceholder ||
+                    Number(a) - Number(b); }); var isTrayPlaceholder=trayData.isPlaceholder ||
                     tubeNumbers.length===0; var totalTrayRows=isTrayPlaceholder ? 1 : tubeNumbers.length * 12; /* Since
                     we split by (Sector, Tray), Sector row span==Tray row span */ var totalSectorRows=totalTrayRows; var
                     isFirstTrayRow=true; if (isTrayPlaceholder) { // TRAY PLACEHOLDER %>
@@ -128,8 +128,8 @@
                         <tr class="group hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                             <% if (isFirstTrayRow) { %>
                                 <td rowspan="<%= totalSectorRows %>"
-                                    class="px-2 py-4 border-r-2 border-gray-400 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/50 align-top text-center font-bold text-gray-800 dark:text-white sticky left-0 z-20 uppercase text-lg">
-                                    <div class="sticky top-12 flex justify-center h-full max-h-full">
+                                    class="odc-sticky-label px-2 py-4 border-r-2 border-gray-400 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/50 align-top text-center font-bold text-gray-800 dark:text-white sticky left-0 z-20 uppercase text-lg">
+                                    <div class="sticky top-12 flex justify-center">
                                         <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                             <a href="/odc/<%= data.id %>/structure/sector/<%= encodeURIComponent(sectorName) %>/edit"
                                                 class="block w-full h-full text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
@@ -141,9 +141,9 @@
                                 </td>
 
                                 <td rowspan="<%= totalTrayRows %>"
-                                    class="px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-top text-center font-medium text-gray-700 dark:text-gray-300 sticky left-[42px] z-20 uppercase text-lg"
+                                    class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 align-top text-center font-medium text-gray-700 dark:text-gray-300 sticky left-[42px] z-20 uppercase text-lg"
                                     style="border-bottom: 2px solid #D1D5DB;">
-                                    <div class="sticky top-12 flex justify-center h-full max-h-full">
+                                    <div class="sticky top-12 flex justify-center">
                                         <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                             <a href="/odc/<%= data.id %>/structure/tray/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/edit"
                                                 class="block w-full h-full hover:text-blue-600 hover:underline cursor-pointer"
@@ -157,11 +157,11 @@
 
                                     <% if (isFirstTubeRow) { %>
                                         <td rowspan="12"
-                                            class="px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky left-[84px] z-20 uppercase text-lg"
+                                            class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky left-[84px] z-20 uppercase text-lg"
                                             style="background-color: <%= tubeHex %>; color: <%= tubeText %>;">
-                                            <div class="sticky top-12 flex justify-center h-full max-h-full">
+                                            <div class="sticky top-12 flex justify-center">
                                                 <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
-                                                    <a href="/odc/<%= data.id %>/structure/tube/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/tubeNum/edit"
+                                                    <a href="/odc/<%= data.id %>/structure/tube/<%= encodeURIComponent(sectorName) %>/<%= trayNum %>/<%= tubeNum %>/edit"
                                                         class="block w-full h-full hover:underline cursor-pointer"
                                                         style="color: <%= tubeText %>;" title="Edit/Hapus Tube">
                                                         Tube <%= tubeNum %>
