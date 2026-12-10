@@ -16,6 +16,18 @@ const COLOR_HEX = {
 
 const ExcelJS = require('exceljs');
 
+function trayText(value) {
+    return String(value == null ? '' : value).trim().slice(0, 50);
+}
+
+function isPlaceholderTray(value) {
+    return trayText(value) === '0';
+}
+
+function compareTray(a, b) {
+    return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+}
+
 // GET - Export Excel
 router.get('/export', async (req, res) => {
     try {
@@ -34,6 +46,14 @@ router.get('/export', async (req, res) => {
         const workbook = new ExcelJS.Workbook();
 
         for (const item of odcs) {
+            if (item.cores) {
+                item.cores.sort((a, b) =>
+                    String(a.sector).localeCompare(String(b.sector)) ||
+                    compareTray(a.tray, b.tray) ||
+                    Number(a.tube) - Number(b.tube) ||
+                    Number(a.core_number) - Number(b.core_number)
+                );
+            }
             // Sanitize sheet name
             let sheetName = item.nama_odc.replace(/[*?:\/[\]]/g, '').substring(0, 31);
             let counter = 1;
@@ -219,11 +239,11 @@ router.get('/:id', async (req, res) => {
                 var tube = core.tube;
 
                 if (!sectorMap[sector]) {
-                    sectorMap[sector] = { trays: {}, isPlaceholder: tray === 0 };
+                    sectorMap[sector] = { trays: {}, isPlaceholder: isPlaceholderTray(tray) };
                 }
 
                 // If this is a sector placeholder (tray=0), skip adding to trays
-                if (tray === 0) {
+                if (isPlaceholderTray(tray)) {
                     return;
                 }
 
@@ -329,7 +349,7 @@ router.post('/:id/sectors', async (req, res) => {
         await OdcCore.create({
             odc_id: req.params.id,
             sector: sector.trim(),
-            tray: 0,
+            tray: '0',
             tube: 0,
             tube_color: 'Blue',
             core_number: 0,
@@ -352,10 +372,15 @@ router.post('/:id/sectors', async (req, res) => {
 // POST - Add Tray (Creates a placeholder record)
 router.post('/:id/trays', async (req, res) => {
     try {
-        const { sector, tray } = req.body;
+        const { sector } = req.body;
+        const tray = trayText(req.body.tray);
 
         if (!sector || !tray) {
             req.flash('error_msg', 'Sector dan Tray harus diisi');
+            return res.redirect(`/odc/${req.params.id}`);
+        }
+        if (isPlaceholderTray(tray)) {
+            req.flash('error_msg', 'Nomor tray 0 dipakai untuk penanda sector. Gunakan nomor atau nama lain.');
             return res.redirect(`/odc/${req.params.id}`);
         }
 
@@ -363,11 +388,11 @@ router.post('/:id/trays', async (req, res) => {
         const existingTray = await OdcCore.findOne({
             where: {
                 odc_id: req.params.id,
-                tray: parseInt(tray)
+                tray
             }
         });
 
-        if (existingTray && existingTray.sector !== sector && existingTray.tray !== 0) {
+        if (existingTray && existingTray.sector !== sector && !isPlaceholderTray(existingTray.tray)) {
             req.flash('error_msg', `Tray ${tray} sudah digunakan di Sector ${existingTray.sector}`);
             return res.redirect(`/odc/${req.params.id}`);
         }
@@ -377,7 +402,7 @@ router.post('/:id/trays', async (req, res) => {
             where: {
                 odc_id: req.params.id,
                 sector: sector,
-                tray: parseInt(tray)
+                tray
             }
         });
 
@@ -391,7 +416,7 @@ router.post('/:id/trays', async (req, res) => {
             where: {
                 odc_id: req.params.id,
                 sector: sector,
-                tray: 0
+                tray: '0'
             }
         });
 
@@ -399,7 +424,7 @@ router.post('/:id/trays', async (req, res) => {
         await OdcCore.create({
             odc_id: req.params.id,
             sector: sector,
-            tray: parseInt(tray),
+            tray,
             tube: 0,
             tube_color: 'Blue',
             core_number: 0,
@@ -422,13 +447,19 @@ router.post('/:id/trays', async (req, res) => {
 // POST - Add Tube (Creates all 12 cores for this tube automatically)
 router.post('/:id/tubes', async (req, res) => {
     try {
-        const { sector, tray, tube } = req.body;
+        const { sector, tube } = req.body;
+        const tray = trayText(req.body.tray);
+
+        if (!sector || !tray || !tube || isPlaceholderTray(tray)) {
+            req.flash('error_msg', 'Sector, Tray, dan Tube harus diisi');
+            return res.redirect(`/odc/${req.params.id}`);
+        }
 
         // Validation 1: Check if Tray Number is already assigned to a different Sector
         const existingTray = await OdcCore.findOne({
             where: {
                 odc_id: req.params.id,
-                tray: parseInt(tray)
+                tray
             }
         });
 
@@ -442,7 +473,7 @@ router.post('/:id/tubes', async (req, res) => {
             where: {
                 odc_id: req.params.id,
                 sector: sector,
-                tray: parseInt(tray),
+                tray,
                 tube: parseInt(tube)
             }
         });
@@ -459,7 +490,7 @@ router.post('/:id/tubes', async (req, res) => {
             where: {
                 odc_id: req.params.id,
                 sector: sector,
-                tray: parseInt(tray),
+                tray,
                 tube: 0
             }
         });
@@ -471,7 +502,7 @@ router.post('/:id/tubes', async (req, res) => {
             corePromises.push(OdcCore.create({
                 odc_id: req.params.id,
                 sector,
-                tray: parseInt(tray),
+                tray,
                 tube: parseInt(tube),
                 tube_color: tubeColor,
                 core_number: c,
@@ -496,14 +527,20 @@ router.post('/:id/tubes', async (req, res) => {
 // POST - Add Single Core
 router.post('/:id/cores', async (req, res) => {
     try {
-        const { sector, tray, tube, core_number, status, description_core, destination, customer, description } = req.body;
+        const { sector, tube, core_number, status, description_core, destination, customer, description } = req.body;
+        const tray = trayText(req.body.tray);
+
+        if (!sector || !tray || !tube || !core_number || isPlaceholderTray(tray)) {
+            req.flash('error_msg', 'Sector, Tray, Tube, dan Core harus diisi');
+            return res.redirect(`/odc/${req.params.id}`);
+        }
 
         // Validation: Check if core already exists
         const existingCore = await OdcCore.findOne({
             where: {
                 odc_id: req.params.id,
                 sector,
-                tray: parseInt(tray),
+                tray,
                 tube: parseInt(tube),
                 core_number: parseInt(core_number)
             }
@@ -520,7 +557,7 @@ router.post('/:id/cores', async (req, res) => {
         await OdcCore.create({
             odc_id: req.params.id,
             sector,
-            tray: parseInt(tray),
+            tray,
             tube: parseInt(tube),
             tube_color: tubeColor,
             core_number: parseInt(core_number),
@@ -561,7 +598,7 @@ router.get('/:id/cores/new', async (req, res) => {
             odc,
             location: {
                 sector,
-                tray: parseInt(tray),
+                tray: trayText(tray),
                 tube: parseInt(tube),
                 tube_color: tubeColor,
                 core_number: parseInt(core_number),
@@ -729,11 +766,20 @@ router.delete('/:id/structure/sector', async (req, res) => {
 // RENAME Tray
 router.put('/:id/structure/tray', async (req, res) => {
     try {
-        const { sector, oldTray, newTray } = req.body;
+        const { sector, oldTray } = req.body;
+        const newTray = trayText(req.body.newTray);
+        if (!newTray) {
+            req.flash('error_msg', 'Nomor Tray baru harus diisi');
+            return res.redirect(`/odc/${req.params.id}/structure/tray/${encodeURIComponent(sector)}/${encodeURIComponent(oldTray)}/edit`);
+        }
+        if (isPlaceholderTray(newTray)) {
+            req.flash('error_msg', 'Nomor tray 0 dipakai untuk penanda sector. Gunakan nomor atau nama lain.');
+            return res.redirect(`/odc/${req.params.id}/structure/tray/${encodeURIComponent(sector)}/${encodeURIComponent(oldTray)}/edit`);
+        }
         const exists = await OdcCore.findOne({ where: { odc_id: req.params.id, sector, tray: newTray } });
         if (exists) {
             req.flash('error_msg', 'Nomor Tray baru sudah ada di sector ini');
-            return res.redirect(`/odc/${req.params.id}/structure/tray/${sector}/${oldTray}/edit`);
+            return res.redirect(`/odc/${req.params.id}/structure/tray/${encodeURIComponent(sector)}/${encodeURIComponent(oldTray)}/edit`);
         }
 
         await OdcCore.update({ tray: newTray }, { where: { odc_id: req.params.id, sector, tray: oldTray } });

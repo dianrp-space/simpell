@@ -2,6 +2,16 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-12-10
+
+### Data MS FO
+
+- Nomor jaringan yang sudah ada di Data Customer tetap diterima saat menambah Data MS FO, termasuk bila datanya mengandung spasi atau karakter tak terlihat di awal/akhir. Validasi tetap menolak nomor yang benar-benar belum terdaftar.
+
+### Data ODC
+
+- Isian nomor Tray di ODC Builder sekarang menerima teks, bukan hanya angka. Kolom Tray ikut disimpan sebagai teks, dan pengurutan, filter, serta penggantian nama Tray menyesuaikan.
+
 ## 2026-12-08
 
 ### Data ODC

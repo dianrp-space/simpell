@@ -102,6 +102,13 @@ async function ensureSchema(sequelize) {
         await sequelize.query(
             "ALTER TABLE odc_cores MODIFY COLUMN status ENUM('Active','Cut','Alokasi','Idle','None','Bad') NOT NULL DEFAULT 'None'"
         );
+        const [trayColumns] = await sequelize.query(
+            `SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'odc_cores' AND COLUMN_NAME = 'tray'`
+        );
+        if (trayColumns.length && String(trayColumns[0].DATA_TYPE).toLowerCase() !== 'varchar') {
+            await sequelize.query('ALTER TABLE odc_cores MODIFY COLUMN tray VARCHAR(50) NOT NULL');
+        }
     }
 
     const [thirdPartyTables] = await sequelize.query(

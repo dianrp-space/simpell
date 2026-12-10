@@ -21,7 +21,7 @@
         <% } else { %>
             <% /* 1. Flatten Data: Collect all (Sector, Tray) units */ var trayUnits=[];
                 sectors.forEach(function(sectorName) { var sectorData=sectorMap[sectorName]; var
-                trayNumbers=Object.keys(sectorData.trays).map(t=> parseInt(t));
+                trayNumbers=Object.keys(sectorData.trays).filter(function(t){ return String(t) !== '0'; });
 
                 // If sector has no trays (or is placeholder only), we might miss it if we only look at trays.
                 // But checking logic: if tray=0 exists, it is in trayNumbers.
@@ -52,9 +52,9 @@
 
                 // 2. Sort Data: Tray ASC, then Sector ASC
                 trayUnits.sort(function(a, b) {
-                // Handle "No Tray" (-1)
-                if (a.trayNum !== b.trayNum) {
-                return a.trayNum - b.trayNum;
+                var trayCompare = String(a.trayNum).localeCompare(String(b.trayNum), undefined, { numeric: true, sensitivity: 'base' });
+                if (trayCompare !== 0) {
+                return trayCompare;
                 }
                 return a.sectorName.localeCompare(b.sectorName);
                 });

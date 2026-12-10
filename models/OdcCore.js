@@ -27,9 +27,9 @@ const OdcCore = sequelize.define('OdcCore', {
         comment: 'Sector identifier (e.g., A, B, C)'
     },
     tray: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.STRING(50),
         allowNull: false,
-        comment: 'Tray number'
+        comment: 'Tray number or label'
     },
     core_number: {
         type: DataTypes.INTEGER,

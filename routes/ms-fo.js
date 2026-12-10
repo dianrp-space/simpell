@@ -37,8 +37,9 @@ const LIST_OPTIONS = {
 };
 
 function payloadFrom(body) {
+    const noJaringan = cleanText(normalizeNoJaringan(body.no_jaringan), 100);
     return {
-        no_jaringan: cleanText(body.no_jaringan, 100),
+        no_jaringan: noJaringan || null,
         customer: cleanText(body.customer, 255),
         service: cleanText(body.service, 100),
         bandwidth: cleanText(body.bandwidth, 50),
@@ -52,14 +53,51 @@ function payloadFrom(body) {
     };
 }
 
+function normalizeNoJaringan(value) {
+    return String(value == null ? '' : value)
+        .replace(/\u00a0/g, ' ')
+        .replace(/[\u200b-\u200d\ufeff]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 async function customerFor(noJaringan, customerName) {
-    const rows = await Pelanggan.findAll({ where: { no_jaringan: noJaringan } });
-    if (!rows.length) {
+    const target = normalizeNoJaringan(noJaringan);
+    const trimmedColumn = sequelize.fn(
+        'LOWER',
+        sequelize.fn(
+            'TRIM',
+            sequelize.fn(
+                'REPLACE',
+                sequelize.fn(
+                    'REPLACE',
+                    sequelize.fn('REPLACE', sequelize.col('no_jaringan'), '\u00a0', ' '),
+                    '\u200b',
+                    ''
+                ),
+                '\ufeff',
+                ''
+            )
+        )
+    );
+    const rows = await Pelanggan.findAll({ where: { no_jaringan: target } });
+    if (rows.length) {
+        return pickCustomer(rows, customerName);
+    }
+    const fallbackRows = await Pelanggan.findAll({
+        where: sequelize.where(trimmedColumn, target.toLowerCase())
+    });
+    if (!fallbackRows.length) {
         return { error: 'No jaringan belum ada di Data Customer. Tambahkan dulu di menu Data Customer.' };
     }
+    return pickCustomer(fallbackRows, customerName);
+}
+
+function pickCustomer(rows, customerName) {
     if (rows.length === 1) return { pelanggan: rows[0] };
-    const named = customerName
-        ? rows.find((row) => String(row.nama_pelanggan).toLowerCase() === customerName.toLowerCase())
+    const wantedName = normalizeNoJaringan(customerName).toLowerCase();
+    const named = wantedName
+        ? rows.find((row) => normalizeNoJaringan(row.nama_pelanggan).toLowerCase() === wantedName)
         : null;
     if (named) return { pelanggan: named };
     return { error: 'Nomor jaringan ini dipakai lebih dari satu customer. Pilih customer yang sesuai.' };

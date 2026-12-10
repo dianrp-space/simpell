@@ -36,7 +36,7 @@
             { name: 'None', tone: 'gray' },
             { name: 'Bad', tone: 'rose' }
         ];
-        const countedCores = data.cores ? data.cores.filter(c => c.tray !== 0 && c.tube !== 0 && c.core_number !== 0) : [];
+        const countedCores = data.cores ? data.cores.filter(c => String(c.tray) !== '0' && c.tube !== 0 && c.core_number !== 0) : [];
         const statusTotals = {};
         statusCards.forEach(function (card) { statusTotals[card.name] = 0; });
         countedCores.forEach(function (core) {
@@ -124,8 +124,8 @@
                         class="w-6 h-6 flex items-center justify-center bg-green-600 text-white text-xs font-bold rounded-full">2</span>
                     <h4 class="font-semibold text-gray-900 dark:text-white">Tambah Tray ke Sector</h4>
                 </div>
-                <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Pilih Sector, lalu masukkan nomor Tray (harus
-                    unik, tidak boleh sama dengan yang sudah ada)</p>
+                <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Pilih Sector, lalu masukkan nomor atau nama
+                    Tray (harus unik, tidak boleh sama dengan yang sudah ada)</p>
                 <% if (isEditor) { %>
                     <form action="/odc/<%= data.id %>/trays" method="POST"
                         class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -138,7 +138,7 @@
                                 </option>
                                 <% }); } %>
                         </select>
-                        <input type="number" name="tray" placeholder="Nomor Tray" min="1" required
+                        <input type="text" name="tray" placeholder="Nomor atau nama Tray" maxlength="50" required
                             class="px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-green-500">
                         <button type="submit"
                             class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
@@ -242,7 +242,7 @@
                                     class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
                             </th>
                             <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
-                                <input type="search" data-odc-filter="tray" data-odc-match="number" placeholder="Cari" aria-label="Filter Tray"
+                                <input type="search" data-odc-filter="tray" placeholder="Cari" aria-label="Filter Tray"
                                     class="w-full h-8 px-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-xs text-gray-800 dark:text-gray-100">
                             </th>
                             <th class="px-1 py-1 border-r border-gray-200 dark:border-gray-700">
@@ -305,8 +305,7 @@
                 </div>
                 <% } else { %>
                     <% sectors.forEach(function(sectorName) { var sectorData=sectorMap[sectorName]; var
-                        trayNumbers=Object.keys(sectorData.trays).sort(function(a, b) { return parseInt(a) -
-                        parseInt(b); }); %>
+                        trayNumbers=Object.keys(sectorData.trays).sort(function(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); }); %>
                         <div
                             class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-200 dark:border-gray-700">
                             <div
@@ -505,7 +504,7 @@
             // Build existing trays list
             Object.keys(sectorMap).forEach(sec => {
                 Object.keys(sectorMap[sec].trays).forEach(tray => {
-                    existingTrays.push(parseInt(tray));
+                    existingTrays.push(String(tray));
                 });
             });
 
@@ -519,7 +518,7 @@
                 traySelect.innerHTML = '<option value="">-- Pilih Tray --</option>';
 
                 if (selectedSector && sectorMap[selectedSector]) {
-                    const trays = Object.keys(sectorMap[selectedSector].trays).sort((a, b) => parseInt(a) - parseInt(b));
+                    const trays = Object.keys(sectorMap[selectedSector].trays).sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
                     trays.forEach(tray => {
                         const opt = document.createElement('option');
                         opt.value = tray;
