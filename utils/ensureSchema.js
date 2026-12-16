@@ -38,6 +38,37 @@ async function dropNetworkNumberUnique(sequelize) {
     }
 }
 
+async function ensureAksesFoNodeUnique(sequelize) {
+    const [indexes] = await sequelize.query(
+        `SELECT INDEX_NAME AS name, NON_UNIQUE AS nonUnique, COLUMN_NAME AS columnName
+         FROM INFORMATION_SCHEMA.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'akses_fo_nodes' AND INDEX_NAME <> 'PRIMARY'`
+    );
+    const grouped = new Map();
+    indexes.forEach((row) => {
+        if (!grouped.has(row.name)) grouped.set(row.name, []);
+        grouped.get(row.name).push(row);
+    });
+    let hasComposite = false;
+    for (const [name, columns] of grouped) {
+        const unique = columns.every((column) => Number(column.nonUnique) === 0);
+        const onlyNode = columns.length === 1 && columns[0].columnName === 'node';
+        const nodeAndJenis = columns.length === 2
+            && columns.some((column) => column.columnName === 'node')
+            && columns.some((column) => column.columnName === 'jenis');
+        if (onlyNode && unique) {
+            await sequelize.query(`ALTER TABLE akses_fo_nodes DROP INDEX \`${name}\``);
+        } else if (nodeAndJenis && unique) {
+            hasComposite = true;
+        }
+    }
+    if (hasComposite) return;
+    if (grouped.has('akses_fo_nodes_node_jenis_unique')) {
+        await sequelize.query('ALTER TABLE akses_fo_nodes DROP INDEX `akses_fo_nodes_node_jenis_unique`');
+    }
+    await sequelize.query('ALTER TABLE akses_fo_nodes ADD UNIQUE INDEX akses_fo_nodes_node_jenis_unique (node, jenis)');
+}
+
 async function ensureSchema(sequelize) {
     const [tables] = await sequelize.query(
         `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
@@ -52,6 +83,7 @@ async function ensureSchema(sequelize) {
         await sequelize.query(
             "ALTER TABLE akses_fo_nodes MODIFY COLUMN jenis ENUM('FO','FO_P2P','DIRECT_LAN','FO_XCONNECT') NOT NULL DEFAULT 'FO'"
         );
+        await ensureAksesFoNodeUnique(sequelize);
     }
 
     const pelangganColumns = {

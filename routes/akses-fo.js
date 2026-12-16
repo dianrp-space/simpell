@@ -331,14 +331,14 @@ router.get('/create', isEditor, (req, res) => {
 router.post('/', isEditor, async (req, res) => {
     try {
         const nodeName = req.body.node.toUpperCase();
-        // Check if node already exists
-        const existing = await AksesFoNode.findOne({ where: { node: nodeName } });
+        const jenis = chosenJenis(req);
+        // Check if node already exists in this menu
+        const existing = await AksesFoNode.findOne({ where: { node: nodeName, jenis } });
         if (existing) {
-            req.flash('error_msg', 'Node sudah ada');
-            return res.redirect(baseOf(req) + '/create');
+            req.flash('error_msg', 'Node sudah ada di menu ini');
+            return res.redirect(baseForJenis(jenis) + '/create');
         }
 
-        const jenis = chosenJenis(req);
         const newNode = await AksesFoNode.create({ node: nodeName, jenis });
 
         req.flash('success_msg', 'Node berhasil ditambahkan');
@@ -386,16 +386,16 @@ router.put('/node-update/:id', isEditor, async (req, res) => {
             return res.redirect(baseOf(req));
         }
 
-        // Check if name already exists (if changed)
-        if (newNodeName !== node.node) {
-            const existing = await AksesFoNode.findOne({ where: { node: newNodeName } });
-            if (existing) {
-                req.flash('error_msg', 'Nama node sudah digunakan');
+        const jenis = chosenJenis(req);
+        // Check if the name is already used in the target menu
+        if (newNodeName !== node.node || jenis !== node.jenis) {
+            const existing = await AksesFoNode.findOne({ where: { node: newNodeName, jenis } });
+            if (existing && existing.id !== node.id) {
+                req.flash('error_msg', 'Nama node sudah digunakan di menu tujuan');
                 return res.redirect(baseOf(req) + '/node/' + node.id + '/edit');
             }
         }
 
-        const jenis = chosenJenis(req);
         await node.update({ node: newNodeName, jenis });
         req.flash('success_msg', 'Nama node berhasil diperbarui');
         res.redirect(baseForJenis(jenis) + '/node/' + node.id);

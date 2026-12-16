@@ -11,7 +11,6 @@ const AksesFoNode = sequelize.define('AksesFoNode', {
     node: {
         type: DataTypes.STRING(50),
         allowNull: false,
-        unique: true,
         comment: 'Node code (combination of numbers and capital letters)'
     },
     jenis: {
@@ -21,7 +20,10 @@ const AksesFoNode = sequelize.define('AksesFoNode', {
     }
 }, {
     tableName: 'akses_fo_nodes',
-    timestamps: true
+    timestamps: true,
+    indexes: [
+        { name: 'akses_fo_nodes_node_jenis_unique', unique: true, fields: ['node', 'jenis'] }
+    ]
 });
 
 // Port OLT model - stores ports belonging to nodes

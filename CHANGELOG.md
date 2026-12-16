@@ -2,6 +2,12 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-12-16
+
+### Akses Network
+
+- Node dengan nama yang sama sekarang bisa dibuat terpisah di menu Akses FO, P2P/FO Core, Direct LAN, dan FO Xconnect. Duplikat hanya ditolak di menu yang sama, dan pemindahan node ke menu lain tetap memeriksa bentrok di menu tujuan.
+
 ## 2026-12-10
 
 ### Data MS FO
