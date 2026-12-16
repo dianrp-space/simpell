@@ -2,28 +2,73 @@ const express = require('express');
 const router = express.Router();
 const { Patroli } = require('../models');
 const { Op } = require('sequelize');
+const sequelize = require('../config/database');
 const { isEditor } = require('../middleware/auth');
 const ExcelJS = require('exceljs');
 const moment = require('moment');
 const { paginate } = require('../utils/paginate');
+const { likePattern } = require('../utils/sheetValue');
+const { readList, buildWhere, columnMeta, listHref } = require('../utils/listState');
+
+const BASE = '/patroli';
+const COLUMNS = [
+    { key: 'tanggal', label: 'Tanggal', placeholder: 'dd/mm/yyyy' },
+    { key: 'waktu_mulai', label: 'Waktu Patroli', placeholder: 'Jam' },
+    { key: 'lokasi', label: 'Lokasi Patroli' },
+    { key: 'rincian', label: 'Rincian' },
+    { key: 'pj', label: 'P.J' },
+    { key: 'keterangan', label: 'Keterangan' }
+];
+const LIST_OPTIONS = {
+    sort: 'tanggal',
+    dir: 'desc',
+    sequelize,
+    dateField: 'tanggal',
+    searchFields: ['lokasi', 'pj', 'rincian', 'keterangan']
+};
+
+function listWhere(state) {
+    // Build the common filters first, then handle the time column separately
+    // because it matches both start and finish time.
+    const where = buildWhere({
+        ...state,
+        filters: { ...state.filters, waktu_mulai: '' }
+    }, LIST_OPTIONS);
+
+    const waktu = state.filters.waktu_mulai;
+    if (waktu) {
+        const pattern = likePattern(waktu);
+        const timeLike = (field) => sequelize.where(
+            sequelize.cast(sequelize.col(field), 'CHAR'),
+            { [Op.like]: pattern }
+        );
+        const clause = {
+            [Op.or]: [
+                timeLike('waktu_mulai'),
+                timeLike('waktu_selesai')
+            ]
+        };
+        if (Array.isArray(where[Op.and])) where[Op.and].push(clause);
+        else where[Op.and] = [clause];
+    }
+    return where;
+}
+
+function listOrder(state) {
+    const dir = state.sorting ? state.dir : 'DESC';
+    const key = state.sorting ? state.sortKey : 'tanggal';
+    const order = [[key, dir], ['id', 'DESC']];
+    if (key !== 'waktu_mulai') order.splice(1, 0, ['waktu_mulai', 'ASC']);
+    return order;
+}
 
 // Export to Excel
 router.get('/export', async (req, res) => {
     try {
-        const { search } = req.query;
-        let where = {};
-        if (search) {
-            where[Op.or] = [
-                { lokasi: { [Op.like]: `%${search}%` } },
-                { pj: { [Op.like]: `%${search}%` } },
-                { keterangan: { [Op.like]: `%${search}%` } },
-                { rincian: { [Op.like]: `%${search}%` } }
-            ];
-        }
-
+        const state = readList(req.query, COLUMNS, LIST_OPTIONS);
         const data = await Patroli.findAll({
-            where,
-            order: [['tanggal', 'DESC'], ['waktu_mulai', 'ASC']]
+            where: listWhere(state),
+            order: listOrder(state)
         });
 
         const workbook = new ExcelJS.Workbook();
@@ -71,27 +116,22 @@ router.get('/export', async (req, res) => {
 // Index
 router.get('/', async (req, res) => {
     try {
-        const { search } = req.query;
-        let where = {};
-        if (search) {
-            where[Op.or] = [
-                { lokasi: { [Op.like]: `%${search}%` } },
-                { pj: { [Op.like]: `%${search}%` } },
-                { keterangan: { [Op.like]: `%${search}%` } },
-                { rincian: { [Op.like]: `%${search}%` } }
-            ];
-        }
-
+        const state = readList(req.query, COLUMNS, LIST_OPTIONS);
         const { rows, pagination } = await paginate(Patroli, req, {
-            where,
-            order: [['tanggal', 'DESC'], ['waktu_mulai', 'ASC']]
+            where: listWhere(state),
+            order: listOrder(state)
         });
 
         res.render('patroli/index', {
             title: 'Patroli - SIMPELL',
             data: rows,
             pagination,
-            search: search || '',
+            search: state.search,
+            filters: state.filters,
+            sort: state.sorting ? state.sortKey : '',
+            dir: state.sorting ? state.dir.toLowerCase() : '',
+            columns: columnMeta(BASE, state, COLUMNS),
+            exportHref: listHref(BASE + '/export', state),
             moment
         });
     } catch (error) {

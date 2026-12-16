@@ -8,6 +8,11 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 - Node dengan nama yang sama sekarang bisa dibuat terpisah di menu Akses FO, P2P/FO Core, Direct LAN, dan FO Xconnect. Duplikat hanya ditolak di menu yang sama, dan pemindahan node ke menu lain tetap memeriksa bentrok di menu tujuan.
 
+### Patroli
+
+- Menu Patroli tampil lagi di grup Manage Service FO Kepri, di posisi paling bawah.
+- Tabel Patroli sekarang punya filter di setiap kolom, pengurutan lewat judul kolom, dan hasil filter ikut dipakai saat Download Excel.
+
 ## 2026-12-10
 
 ### Data MS FO

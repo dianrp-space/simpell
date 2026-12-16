@@ -143,7 +143,7 @@
                 </li>
                 <% } %>
 
-                <% if (canSeeGroup(['ms-fo', 'pending-ms-fo', 'pm-ms-fo'])) { %>
+                <% if (canSeeGroup(['ms-fo', 'pending-ms-fo', 'pm-ms-fo', 'patroli'])) { %>
                 <li class="nav-group" data-group="manage-service-fo">
                     <button type="button" class="nav-group-toggle group-label w-full mt-3 py-2.5 px-3 flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wide rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 shadow-sm shadow-blue-500/25 hover:from-blue-600 hover:to-blue-700 transition-colors" aria-expanded="true" aria-controls="nav-group-manage-service-fo">
                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -190,7 +190,18 @@
                     </a>
                 </li>
                 <% } %>
-                <% if (canSeeGroup(['ms-fo', 'pending-ms-fo', 'pm-ms-fo'])) { %>
+
+                <% if (canSeeMenu('patroli')) { %>
+                <li>
+                    <a href="/patroli" class="<%= navClass(currentPath.startsWith('/patroli')) %>">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        </svg>
+                        <span class="sidebar-text whitespace-normal leading-snug">PATROLI</span>
+                    </a>
+                </li>
+                <% } %>
+                <% if (canSeeGroup(['ms-fo', 'pending-ms-fo', 'pm-ms-fo', 'patroli'])) { %>
                     </ul>
                 </li>
                 <% } %>

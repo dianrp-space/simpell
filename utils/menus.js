@@ -7,6 +7,7 @@ const MENUS = [
     { key: 'ms-fo', label: 'Data MS FO Kepri', prefix: '/ms-fo', group: 'Manage Service FO Kepri' },
     { key: 'pending-ms-fo', label: 'Pendingan MS FO Kepri', prefix: '/pending-ms-fo', group: 'Manage Service FO Kepri' },
     { key: 'pm-ms-fo', label: 'Data PM MS FO Kepri', prefix: '/pm-ms-fo', group: 'Manage Service FO Kepri' },
+    { key: 'patroli', label: 'Patroli', prefix: '/patroli', group: 'Manage Service FO Kepri' },
     { key: 'akses-fo', label: 'Akses FO', prefix: '/akses-fo', group: 'Akses Network' },
     { key: 'akses-fo-p2p', label: 'P2P/FO Core', prefix: '/akses-fo-p2p', group: 'Akses Network' },
     { key: 'akses-direct-lan', label: 'Direct LAN', prefix: '/akses-direct-lan', group: 'Akses Network' },
