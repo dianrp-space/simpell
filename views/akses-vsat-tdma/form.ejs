@@ -91,6 +91,24 @@
                 </div>
             </div>
 
+            <!-- Grid for SINYAL and SN -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="sinyal"
+                        class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">SINYAL</label>
+                    <input type="text" id="sinyal" name="sinyal" value="<%= data ? data.sinyal || '' : '' %>"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                        placeholder="Contoh: 75% atau -70 dBm">
+                </div>
+                <div>
+                    <label for="sn"
+                        class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">SN</label>
+                    <input type="text" id="sn" name="sn" value="<%= data ? data.sn || '' : '' %>"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                        placeholder="Serial Number">
+                </div>
+            </div>
+
             <!-- Full Width Field -->
             <div>
                 <label for="keterangan"

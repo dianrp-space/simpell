@@ -31,7 +31,7 @@ router.get('/export', async (req, res) => {
 
         // Table Header
         sheet.getRow(1).values = [
-            'No', 'No Jaringan', 'Customer', 'Modem', 'Satelite', 'Keterangan'
+            'No', 'No Jaringan', 'Customer', 'Modem', 'Satelite', 'SINYAL', 'SN', 'Keterangan'
         ];
 
         sheet.columns = [
@@ -40,6 +40,8 @@ router.get('/export', async (req, res) => {
             { key: 'customer', width: 30 },
             { key: 'modem', width: 20 },
             { key: 'satelite', width: 20 },
+            { key: 'sinyal', width: 15 },
+            { key: 'sn', width: 20 },
             { key: 'keterangan', width: 30 }
         ];
 
@@ -55,6 +57,8 @@ router.get('/export', async (req, res) => {
                 customer: item.pelanggan ? item.pelanggan.nama_pelanggan : '-',
                 modem: item.modem || '',
                 satelite: item.satelite || '',
+                sinyal: item.sinyal || '',
+                sn: item.sn || '',
                 keterangan: item.keterangan || ''
             });
 
@@ -125,6 +129,7 @@ router.post('/', isEditor, async (req, res) => {
     try {
         const payload = req.body;
         // pelanggan_id is expected to be in req.body from the form select
+        if (payload.pelanggan_id === '') payload.pelanggan_id = null;
 
         await AksesVsatTdma.create(payload);
         req.flash('success_msg', 'Data berhasil ditambahkan');
@@ -164,43 +169,44 @@ router.get('/:id/edit', isEditor, async (req, res) => {
 
 router.put('/:id', isEditor, async (req, res) => {
     try {
+        if (req.body.pelanggan_id === '') req.body.pelanggan_id = null;
+
         await AksesVsatTdma.update(req.body, { where: { id: req.params.id } });
         req.flash('success_msg', 'Data berhasil diperbarui');
         if (req.query.return_url) {
             return res.redirect(req.query.return_url);
         }
-        res.redirect('/akses-vsat-tdma');
-    }
-    catch (error) {
+        return res.redirect('/akses-vsat-tdma');
+    } catch (error) {
         console.error('Error updating VSAT TDMA:', error);
-
-
-        router.get('/:id', async (req, res) => {
-            try {
-                const data = await AksesVsatTdma.findByPk(req.params.id, {
-                    include: [{ model: Pelanggan, as: 'pelanggan' }]
-                });
-                if (!data) { req.flash('error_msg', 'Data tidak ditemukan'); return res.redirect('/akses-vsat-tdma'); }
-
-                const modems = await AksesVsatTdma.findAll({ attributes: ['modem'], group: ['modem'], raw: true });
-                const satelites = await AksesVsatTdma.findAll({ attributes: ['satelite'], group: ['satelite'], raw: true });
-                const pelangganList = await Pelanggan.findAll({
-                    attributes: ['id', 'no_jaringan', 'nama_pelanggan'],
-                    order: [['nama_pelanggan', 'ASC']]
-                });
-
-                res.render('akses-vsat-tdma/detail', {
-                    title: 'Detail VSAT TDMA - SIMPELL',
-                    data,
-                    modems: modems.map(m => m.modem).filter(Boolean),
-                    satelites: satelites.map(s => s.satelite).filter(Boolean),
-                    pelangganList,
-                    readonly: true
-                });
-            } catch (error) { res.redirect('/akses-vsat-tdma'); }
-        });
-        res.redirect(`/akses-vsat-tdma/${req.params.id}/edit`);
+        req.flash('error_msg', 'Gagal memperbarui data');
+        return res.redirect(`/akses-vsat-tdma/${req.params.id}/edit`);
     }
+});
+
+router.get('/:id', async (req, res) => {
+    try {
+        const data = await AksesVsatTdma.findByPk(req.params.id, {
+            include: [{ model: Pelanggan, as: 'pelanggan' }]
+        });
+        if (!data) { req.flash('error_msg', 'Data tidak ditemukan'); return res.redirect('/akses-vsat-tdma'); }
+
+        const modems = await AksesVsatTdma.findAll({ attributes: ['modem'], group: ['modem'], raw: true });
+        const satelites = await AksesVsatTdma.findAll({ attributes: ['satelite'], group: ['satelite'], raw: true });
+        const pelangganList = await Pelanggan.findAll({
+            attributes: ['id', 'no_jaringan', 'nama_pelanggan'],
+            order: [['nama_pelanggan', 'ASC']]
+        });
+
+        res.render('akses-vsat-tdma/detail', {
+            title: 'Detail VSAT TDMA - SIMPELL',
+            data,
+            modems: modems.map(m => m.modem).filter(Boolean),
+            satelites: satelites.map(s => s.satelite).filter(Boolean),
+            pelangganList,
+            readonly: true
+        });
+    } catch (error) { res.redirect('/akses-vsat-tdma'); }
 });
 
 router.delete('/:id', isEditor, async (req, res) => {

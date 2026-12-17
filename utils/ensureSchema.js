@@ -151,6 +151,19 @@ async function ensureSchema(sequelize) {
         await sequelize.query('ALTER TABLE akses_third_party ADD COLUMN keterangan TEXT NULL');
     }
 
+    const [vsatTdmaTables] = await sequelize.query(
+        `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'akses_vsat_tdma'`
+    );
+    if (vsatTdmaTables.length) {
+        if (!(await columnExists(sequelize, 'akses_vsat_tdma', 'sinyal'))) {
+            await sequelize.query('ALTER TABLE akses_vsat_tdma ADD COLUMN sinyal VARCHAR(100) NULL');
+        }
+        if (!(await columnExists(sequelize, 'akses_vsat_tdma', 'sn'))) {
+            await sequelize.query('ALTER TABLE akses_vsat_tdma ADD COLUMN sn VARCHAR(100) NULL');
+        }
+    }
+
     const [msFoTables] = await sequelize.query(
         `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ms_fo'`

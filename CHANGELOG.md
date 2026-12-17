@@ -4,6 +4,11 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-12-17
 
+### VSAT TDMA / SCPC
+
+- Modul VSAT TDMA/SCPC sekarang punya kolom SINYAL dan SN, lengkap dengan input di form tambah/edit, tampilan di halaman detail, kolom di tabel daftar, dan kolom di export Excel.
+- Route halaman detail VSAT TDMA/SCPC diperbaiki agar terpasang normal di luar blok error.
+
 ### Aset FO
 
 - Menu Aset FO ditampilkan kembali di grup Data FO Kepri, di posisi paling atas, dan dimasukkan ke katalog menu agar bisa diatur untuk akses Mitra.

@@ -102,6 +102,12 @@
                             Satelite</th>
                         <th
                             class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                            SINYAL</th>
+                        <th
+                            class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                            SN</th>
+                        <th
+                            class="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                             Keterangan</th>
                         <% if (isEditor) { %>
                             <th
@@ -113,7 +119,7 @@
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     <% if (data.length===0) { %>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="<%= isEditor ? 8 : 7 %>" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center">
                                     <svg class="w-12 h-12 text-gray-300 dark:text-gray-600 mb-4" fill="none"
                                         stroke="currentColor" viewBox="0 0 24 24">
@@ -153,6 +159,14 @@
                                             <% } else { %>
                                                 <span class="text-gray-400">-</span>
                                                 <% } %>
+                                    </td>
+                                    <td
+                                        class="px-6 py-4 text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap align-top">
+                                        <%= item.sinyal || '-' %>
+                                    </td>
+                                    <td
+                                        class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-sm whitespace-nowrap align-top">
+                                        <%= item.sn || '-' %>
                                     </td>
                                     <td
                                         class="px-6 py-4 text-gray-500 dark:text-gray-400 text-sm align-top min-w-[200px]">

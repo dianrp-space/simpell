@@ -19,6 +19,14 @@ const AksesVsatTdma = sequelize.define('AksesVsatTdma', {
         allowNull: true,
         comment: 'Satellite type (autocomplete from existing values)'
     },
+    sinyal: {
+        type: DataTypes.STRING(100),
+        allowNull: true
+    },
+    sn: {
+        type: DataTypes.STRING(100),
+        allowNull: true
+    },
     pelanggan_id: {
         type: DataTypes.INTEGER,
         allowNull: true,
