@@ -2,6 +2,12 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-12-17
+
+### Data HH
+
+- Halaman Data HH sekarang menampilkan peta lokasi Handhole seperti di Data ODP, lengkap dengan marker bernomor, popup nama dan Datek Core, tautan Google Maps, tombol sembunyikan/tampilkan, dan mode fullscreen. Titik hanya muncul untuk data yang punya latitude dan longitude; jika data ada tetapi belum ada koordinat, tampil pemberitahuan.
+
 ## 2026-12-16
 
 ### Akses Network
