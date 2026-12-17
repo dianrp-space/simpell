@@ -4,6 +4,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-12-17
 
+### Aset FO
+
+- Menu Aset FO ditampilkan kembali di grup Data FO Kepri, di posisi paling atas, dan dimasukkan ke katalog menu agar bisa diatur untuk akses Mitra.
+
 ### Data HH
 
 - Halaman Data HH sekarang menampilkan peta lokasi Handhole seperti di Data ODP, lengkap dengan marker bernomor, popup nama dan Datek Core, tautan Google Maps, tombol sembunyikan/tampilkan, dan mode fullscreen. Titik hanya muncul untuk data yang punya latitude dan longitude; jika data ada tetapi belum ada koordinat, tampil pemberitahuan.

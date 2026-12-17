@@ -19,6 +19,7 @@ const MENUS = [
     { key: 'akses-soltem', label: 'Soltemp', prefix: '/akses-soltem', group: 'Akses Network' },
     { key: 'cpe', label: 'CPE/SDWAN', prefix: '/cpe', group: 'Akses Network' },
     { key: 'akses-third-party', label: '3rd Party', prefix: '/akses-third-party', group: 'Akses Network' },
+    { key: 'aset-fo', label: 'Aset FO', prefix: '/aset-fo', group: 'Data FO Kepri' },
     { key: 'data-odp', label: 'Data ODP', prefix: '/data-odp', group: 'Data FO Kepri' },
     { key: 'data-hh', label: 'Data HH', prefix: '/data-hh', group: 'Data FO Kepri' },
     { key: 'data-closure', label: 'Data Closure', prefix: '/data-closure', group: 'Data FO Kepri' },
