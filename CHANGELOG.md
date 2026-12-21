@@ -9,6 +9,7 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Menambahkan modul Aset Kantor di grup menu Manajemen dengan satu jenis pencatatan aset untuk semua barang kantor tanpa wajib nomor seri/register pusat. Kode aset dibuat otomatis dengan format `AK-0001`.
 - Data aset memuat nama, kategori, jumlah, satuan, lokasi, kondisi, status, jadwal pengecekan, pemakai/peminjam terakhir, catatan, dan foto barang opsional.
 - Halaman detail aset mencatat transaksi Peminjaman, Pemakaian, dan Pengembalian beserta riwayat pemakai/peminjam terakhir, serta pengecekan berkala (jumlah fisik, selisih, kondisi, petugas, catatan).
+- Transaksi dan pengecekan yang sudah dicatat sekarang bisa diedit atau dihapus. Setiap perubahan menghitung ulang stok tersedia, status, pemakai terakhir, selisih pengecekan, serta pengecekan terakhir/kondisi aset.
 - Halaman daftar Aset Kantor menampilkan ringkasan jumlah/status aset, penanda jatuh tempo pengecekan, filter per kolom, pengurutan lewat judul kolom, dan Download Excel yang mengikuti filter aktif.
 
 ### QC PSB & Project

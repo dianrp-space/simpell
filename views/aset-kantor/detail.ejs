@@ -197,11 +197,12 @@
                         <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Jumlah</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Pemakai / Peminjam</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Keterangan</th>
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     <% if (!transaksi.length) { %>
-                        <tr><td colspan="5" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">Belum ada transaksi</td></tr>
+                        <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">Belum ada transaksi</td></tr>
                     <% } else { %>
                         <% transaksi.forEach(function (item) { %>
                             <% const jenisClass = item.jenis === 'Pengembalian'
@@ -217,6 +218,20 @@
                                 <td class="px-4 py-3 whitespace-nowrap text-gray-900 dark:text-white font-medium"><%= item.jumlah %></td>
                                 <td class="px-4 py-3 text-gray-900 dark:text-white"><%= item.pemakai || '-' %></td>
                                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300 min-w-[220px]"><%- formatText(item.keterangan) %></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-center">
+                                    <% if (isEditor) { %>
+                                        <div class="flex items-center justify-center gap-2">
+                                            <a href="/aset-kantor/<%= data.id %>/transaksi/<%= item.id %>/edit"
+                                                class="px-3 py-1.5 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-lg">Edit</a>
+                                            <form action="/aset-kantor/<%= data.id %>/transaksi/<%= item.id %>?_method=DELETE" method="POST" class="inline"
+                                                onsubmit="return confirmSubmit(this, 'Hapus transaksi ini? Stok aset akan dihitung ulang.')">
+                                                <button type="submit" class="px-3 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">Hapus</button>
+                                            </form>
+                                        </div>
+                                    <% } else { %>
+                                        <span class="text-gray-400">-</span>
+                                    <% } %>
+                                </td>
                             </tr>
                         <% }); %>
                     <% } %>
@@ -241,11 +256,12 @@
                         <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Kondisi</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Petugas</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Catatan</th>
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     <% if (!pengecekan.length) { %>
-                        <tr><td colspan="7" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">Belum ada pengecekan</td></tr>
+                        <tr><td colspan="8" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">Belum ada pengecekan</td></tr>
                     <% } else { %>
                         <% pengecekan.forEach(function (item) { %>
                             <tr class="text-sm">
@@ -260,6 +276,20 @@
                                 <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300"><%= item.kondisi || '-' %></td>
                                 <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300"><%= item.petugas || '-' %></td>
                                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300 min-w-[220px]"><%- formatText(item.catatan) %></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-center">
+                                    <% if (isEditor) { %>
+                                        <div class="flex items-center justify-center gap-2">
+                                            <a href="/aset-kantor/<%= data.id %>/pengecekan/<%= item.id %>/edit"
+                                                class="px-3 py-1.5 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-lg">Edit</a>
+                                            <form action="/aset-kantor/<%= data.id %>/pengecekan/<%= item.id %>?_method=DELETE" method="POST" class="inline"
+                                                onsubmit="return confirmSubmit(this, 'Hapus pengecekan ini?')">
+                                                <button type="submit" class="px-3 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">Hapus</button>
+                                            </form>
+                                        </div>
+                                    <% } else { %>
+                                        <span class="text-gray-400">-</span>
+                                    <% } %>
+                                </td>
                             </tr>
                         <% }); %>
                     <% } %>

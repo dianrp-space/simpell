@@ -170,6 +170,76 @@ function checkInfo(row) {
     };
 }
 
+function transaksiPayload(body) {
+    const tanggal = normalizeDate(body.tanggal, moment().format('YYYY-MM-DD'));
+    const jenis = String(body.jenis || '').trim();
+    const jumlah = parseInt(body.jumlah, 10);
+    const pemakai = textOrNull(body.pemakai);
+    const keterangan = textOrNull(body.keterangan);
+    if (!JENIS_TRANSAKSI.includes(jenis)) throw new Error('Jenis transaksi tidak valid');
+    if (!Number.isFinite(jumlah) || jumlah < 1) throw new Error('Jumlah transaksi harus minimal 1');
+    if (!pemakai) throw new Error('Nama pemakai/peminjam wajib diisi');
+    return { tanggal, jenis, jumlah, pemakai, keterangan };
+}
+
+function applyTransaksiToStock(total, rows) {
+    const ordered = [...rows].sort((a, b) => {
+        const ta = String(a.tanggal || '');
+        const tb = String(b.tanggal || '');
+        if (ta !== tb) return ta < tb ? -1 : 1;
+        return Number(a.id || 0) - Number(b.id || 0);
+    });
+    let tersedia = total;
+    for (const item of ordered) {
+        const jumlah = Number(item.jumlah) || 0;
+        if (item.jenis === 'Pengembalian') {
+            tersedia += jumlah;
+            if (tersedia > total) {
+                throw new Error('Jumlah pengembalian melebihi jumlah aset');
+            }
+        } else {
+            if (jumlah > tersedia) {
+                throw new Error(`Stok tersedia tidak mencukupi (tersedia ${tersedia})`);
+            }
+            tersedia -= jumlah;
+        }
+    }
+    return tersedia;
+}
+
+async function recalcAssetAfterTransaksi(aset, transaction) {
+    const rows = await AsetKantorTransaksi.findAll({
+        where: { aset_id: aset.id },
+        order: [['tanggal', 'ASC'], ['id', 'ASC']],
+        transaction
+    });
+    const total = Number(aset.jumlah) || 0;
+    let tersedia = applyTransaksiToStock(total, rows);
+    const last = rows.length ? rows[rows.length - 1] : null;
+    let status = tersedia < total ? 'Dipinjam' : 'Tersedia';
+    if (aset.status === 'Perbaikan' || aset.status === 'Hilang') {
+        status = aset.status;
+        tersedia = 0;
+    }
+    await aset.update({
+        jumlah_tersedia: tersedia,
+        status,
+        pemakai_terakhir: last ? last.pemakai : null,
+        tanggal_pemakai_terakhir: last ? last.tanggal : null
+    }, { transaction });
+}
+
+async function recalcAssetAfterPengecekan(aset, transaction) {
+    const last = await AsetKantorPengecekan.findOne({
+        where: { aset_id: aset.id },
+        order: [['tanggal', 'DESC'], ['id', 'DESC']],
+        transaction
+    });
+    const update = { pengecekan_terakhir: last ? last.tanggal : null };
+    if (last && last.kondisi) update.kondisi = last.kondisi;
+    await aset.update(update, { transaction });
+}
+
 function listOrder(state) {
     const dir = state.sorting ? state.dir : 'ASC';
     const key = state.sorting ? state.sortKey : 'nama';
@@ -455,15 +525,7 @@ router.post('/:id/transaksi', isEditor, async (req, res) => {
         return res.redirect(BASE);
     }
     try {
-        const tanggal = normalizeDate(req.body.tanggal, moment().format('YYYY-MM-DD'));
-        const jenis = String(req.body.jenis || '').trim();
-        const jumlah = parseInt(req.body.jumlah, 10);
-        const pemakai = textOrNull(req.body.pemakai);
-        const keterangan = textOrNull(req.body.keterangan);
-
-        if (!JENIS_TRANSAKSI.includes(jenis)) throw new Error('Jenis transaksi tidak valid');
-        if (!Number.isFinite(jumlah) || jumlah < 1) throw new Error('Jumlah transaksi harus minimal 1');
-        if (!pemakai) throw new Error('Nama pemakai/peminjam wajib diisi');
+        const payload = transaksiPayload(req.body);
 
         await sequelize.transaction(async (transaction) => {
             const aset = await AsetKantor.findByPk(id, {
@@ -475,42 +537,105 @@ router.post('/:id/transaksi', isEditor, async (req, res) => {
                 throw new Error(`Aset sedang dalam status ${aset.status}, transaksi tidak dapat dicatat`);
             }
 
-            let tersedia = Number(aset.jumlah_tersedia) || 0;
-            if (jenis === 'Pengembalian') {
-                tersedia = Math.min(Number(aset.jumlah) || 0, tersedia + jumlah);
-            } else {
-                if (jumlah > tersedia) {
-                    throw new Error(`Stok tersedia tidak mencukupi (tersedia ${tersedia})`);
-                }
-                tersedia -= jumlah;
-            }
-
-            const status = tersedia < Number(aset.jumlah) ? 'Dipinjam' : 'Tersedia';
-            await aset.update({
-                jumlah_tersedia: tersedia,
-                status,
-                pemakai_terakhir: pemakai,
-                tanggal_pemakai_terakhir: tanggal
-            }, { transaction });
-
             await AsetKantorTransaksi.create({
                 aset_id: id,
-                tanggal,
-                jenis,
-                jumlah,
-                pemakai,
-                keterangan
+                ...payload
             }, { transaction });
+
+            await recalcAssetAfterTransaksi(aset, transaction);
         });
 
-        await logActivity(req, 'CREATE', `Mencatat ${jenis} Aset Kantor #${id}`, 'aset_kantor_transaksi', id);
-        req.flash('success_msg', `Transaksi ${jenis} berhasil dicatat`);
+        await logActivity(req, 'CREATE', `Mencatat ${payload.jenis} Aset Kantor #${id}`, 'aset_kantor_transaksi', id);
+        req.flash('success_msg', `Transaksi ${payload.jenis} berhasil dicatat`);
         res.redirect(`${BASE}/${id}`);
     } catch (error) {
         console.error('Transaksi Aset Kantor Error:', error);
         req.flash('error_msg', error.message || 'Gagal mencatat transaksi');
         res.redirect(`${BASE}/${id}`);
     }
+});
+
+router.get('/:id/transaksi/:trxId/edit', isEditor, async (req, res) => {
+    const data = await findAsset(req.params.id);
+    const item = data ? await AsetKantorTransaksi.findOne({
+        where: { id: req.params.trxId, aset_id: data.id }
+    }) : null;
+    if (!data || !item) {
+        req.flash('error_msg', 'Transaksi tidak ditemukan');
+        return res.redirect(data ? `${BASE}/${data.id}` : BASE);
+    }
+    const { pemakai } = await suggestions();
+    res.render('aset-kantor/transaksi-edit', {
+        title: `Edit Transaksi ${data.nama} - SIMPELL`,
+        data,
+        item,
+        jenisTransaksi: JENIS_TRANSAKSI,
+        pemakai
+    });
+});
+
+router.put('/:id/transaksi/:trxId', isEditor, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+        req.flash('error_msg', 'Data tidak ditemukan');
+        return res.redirect(BASE);
+    }
+    try {
+        const payload = transaksiPayload(req.body);
+        await sequelize.transaction(async (transaction) => {
+            const aset = await AsetKantor.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            });
+            if (!aset) throw new Error('Aset tidak ditemukan');
+            if (aset.status === 'Perbaikan' || aset.status === 'Hilang') {
+                throw new Error(`Aset sedang dalam status ${aset.status}, transaksi tidak dapat diubah`);
+            }
+            const item = await AsetKantorTransaksi.findOne({
+                where: { id: req.params.trxId, aset_id: id },
+                transaction
+            });
+            if (!item) throw new Error('Transaksi tidak ditemukan');
+            await item.update(payload, { transaction });
+            await recalcAssetAfterTransaksi(aset, transaction);
+        });
+        await logActivity(req, 'UPDATE', `Mengubah transaksi Aset Kantor #${id}`, 'aset_kantor_transaksi', id);
+        req.flash('success_msg', 'Transaksi berhasil diperbarui');
+    } catch (error) {
+        console.error('Update Transaksi Aset Kantor Error:', error);
+        req.flash('error_msg', error.message || 'Gagal memperbarui transaksi');
+    }
+    res.redirect(`${BASE}/${id}`);
+});
+
+router.delete('/:id/transaksi/:trxId', isEditor, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+        req.flash('error_msg', 'Data tidak ditemukan');
+        return res.redirect(BASE);
+    }
+    try {
+        await sequelize.transaction(async (transaction) => {
+            const aset = await AsetKantor.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            });
+            if (!aset) throw new Error('Aset tidak ditemukan');
+            const item = await AsetKantorTransaksi.findOne({
+                where: { id: req.params.trxId, aset_id: id },
+                transaction
+            });
+            if (!item) throw new Error('Transaksi tidak ditemukan');
+            await item.destroy({ transaction });
+            await recalcAssetAfterTransaksi(aset, transaction);
+        });
+        await logActivity(req, 'DELETE', `Menghapus transaksi Aset Kantor #${id}`, 'aset_kantor_transaksi', id);
+        req.flash('success_msg', 'Transaksi berhasil dihapus');
+    } catch (error) {
+        console.error('Delete Transaksi Aset Kantor Error:', error);
+        req.flash('error_msg', error.message || 'Gagal menghapus transaksi');
+    }
+    res.redirect(`${BASE}/${id}`);
 });
 
 router.post('/:id/pengecekan', isEditor, async (req, res) => {
@@ -553,9 +678,7 @@ router.post('/:id/pengecekan', isEditor, async (req, res) => {
                 catatan
             }, { transaction });
 
-            const update = { pengecekan_terakhir: tanggal };
-            if (kondisi) update.kondisi = kondisi;
-            await aset.update(update, { transaction });
+            await recalcAssetAfterPengecekan(aset, transaction);
         });
 
         await logActivity(req, 'CREATE', `Mencatat pengecekan Aset Kantor #${id}`, 'aset_kantor_pengecekan', id);
@@ -566,6 +689,102 @@ router.post('/:id/pengecekan', isEditor, async (req, res) => {
         req.flash('error_msg', error.message || 'Gagal mencatat pengecekan');
         res.redirect(`${BASE}/${id}`);
     }
+});
+
+router.get('/:id/pengecekan/:cekId/edit', isEditor, async (req, res) => {
+    const data = await findAsset(req.params.id);
+    const item = data ? await AsetKantorPengecekan.findOne({
+        where: { id: req.params.cekId, aset_id: data.id }
+    }) : null;
+    if (!data || !item) {
+        req.flash('error_msg', 'Pengecekan tidak ditemukan');
+        return res.redirect(data ? `${BASE}/${data.id}` : BASE);
+    }
+    res.render('aset-kantor/pengecekan-edit', {
+        title: `Edit Pengecekan ${data.nama} - SIMPELL`,
+        data,
+        item,
+        kondisiList: KONDISI
+    });
+});
+
+router.put('/:id/pengecekan/:cekId', isEditor, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+        req.flash('error_msg', 'Data tidak ditemukan');
+        return res.redirect(BASE);
+    }
+    try {
+        const tanggal = normalizeDate(req.body.tanggal, moment().format('YYYY-MM-DD'));
+        const jumlahFisik = parseInt(req.body.jumlah_fisik, 10);
+        const kondisi = KONDISI.includes(req.body.kondisi) ? req.body.kondisi : null;
+        const petugas = textOrNull(req.body.petugas);
+        const catatan = textOrNull(req.body.catatan);
+        if (!Number.isFinite(jumlahFisik) || jumlahFisik < 0) {
+            throw new Error('Jumlah fisik harus berupa angka minimal 0');
+        }
+
+        await sequelize.transaction(async (transaction) => {
+            const aset = await AsetKantor.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            });
+            if (!aset) throw new Error('Aset tidak ditemukan');
+            const item = await AsetKantorPengecekan.findOne({
+                where: { id: req.params.cekId, aset_id: id },
+                transaction
+            });
+            if (!item) throw new Error('Pengecekan tidak ditemukan');
+            const jumlahSistem = Number(item.jumlah_sistem) || 0;
+            const selisih = jumlahFisik - jumlahSistem;
+            await item.update({
+                tanggal,
+                jumlah_fisik: jumlahFisik,
+                selisih,
+                kondisi: kondisi || aset.kondisi,
+                status: selisih === 0 ? 'Sesuai' : 'Selisih',
+                petugas,
+                catatan
+            }, { transaction });
+            await recalcAssetAfterPengecekan(aset, transaction);
+        });
+        await logActivity(req, 'UPDATE', `Mengubah pengecekan Aset Kantor #${id}`, 'aset_kantor_pengecekan', id);
+        req.flash('success_msg', 'Pengecekan berhasil diperbarui');
+    } catch (error) {
+        console.error('Update Pengecekan Aset Kantor Error:', error);
+        req.flash('error_msg', error.message || 'Gagal memperbarui pengecekan');
+    }
+    res.redirect(`${BASE}/${id}`);
+});
+
+router.delete('/:id/pengecekan/:cekId', isEditor, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+        req.flash('error_msg', 'Data tidak ditemukan');
+        return res.redirect(BASE);
+    }
+    try {
+        await sequelize.transaction(async (transaction) => {
+            const aset = await AsetKantor.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            });
+            if (!aset) throw new Error('Aset tidak ditemukan');
+            const item = await AsetKantorPengecekan.findOne({
+                where: { id: req.params.cekId, aset_id: id },
+                transaction
+            });
+            if (!item) throw new Error('Pengecekan tidak ditemukan');
+            await item.destroy({ transaction });
+            await recalcAssetAfterPengecekan(aset, transaction);
+        });
+        await logActivity(req, 'DELETE', `Menghapus pengecekan Aset Kantor #${id}`, 'aset_kantor_pengecekan', id);
+        req.flash('success_msg', 'Pengecekan berhasil dihapus');
+    } catch (error) {
+        console.error('Delete Pengecekan Aset Kantor Error:', error);
+        req.flash('error_msg', error.message || 'Gagal menghapus pengecekan');
+    }
+    res.redirect(`${BASE}/${id}`);
 });
 
 module.exports = router;
