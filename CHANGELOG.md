@@ -4,6 +4,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-12-21
 
+### Pendingan GGN & PM
+
+- Saat mengedit data, nomor jaringan customer yang sudah terpilih sekarang tetap tampil di form edit.
+
 ### Keterangan dan Rincian Multi-baris
 
 - Kolom Keterangan di 3rd Party sekarang menampilkan baris baru sesuai isi field.
