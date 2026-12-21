@@ -9,7 +9,7 @@ const logActivity = require('../utils/activityLogger');
 const sequelize = require('../config/database');
 const { readList, buildWhere, columnMeta, listHref } = require('../utils/listState');
 
-const STATUSES = ['Pending', 'Progress', 'Done'];
+const STATUSES = ['Pending', 'Progress', 'Done', 'Cancelled'];
 const BASE = '/qc-psb';
 const SEARCH_FIELDS = ['nojar', 'qc_ke', 'jenis', 'customer', 'akses', 'pj', 'keterangan'];
 const COLUMNS = [
