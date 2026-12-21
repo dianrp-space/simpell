@@ -2,6 +2,13 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-12-21
+
+### Keterangan dan Rincian Multi-baris
+
+- Kolom Keterangan di 3rd Party sekarang menampilkan baris baru sesuai isi field.
+- Tampilan Keterangan dan Rincian di tabel serta halaman detail modul lain ikut diseragamkan memakai `formatText`, sehingga newline tampil sebagai baris baru dan teks tetap di-escape dengan aman. Ini mencakup Akses FO, OTB PHD, Pelanggan, dan Data Core.
+
 ## 2026-12-17
 
 ### VSAT TDMA / SCPC

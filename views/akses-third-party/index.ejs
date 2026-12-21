@@ -180,8 +180,8 @@
                                         <%= item.tgl_online ? moment(item.tgl_online).format('DD MMM YYYY') : '-' %>
                                     </td>
                                     <td
-                                        class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap align-top">
-                                        <%= item.keterangan || '-' %>
+                                        class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300 align-top min-w-[220px]">
+                                        <%- formatText(item.keterangan) %>
                                     </td>
                                     <% if (isEditor) { %>
                                         <td

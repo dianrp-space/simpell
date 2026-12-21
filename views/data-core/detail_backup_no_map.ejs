@@ -139,7 +139,7 @@
                                         <% if (sector.keterangan) { %>
                                             <p
                                                 class="text-xs text-gray-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">
-                                                <%= sector.keterangan %>
+                                                <%- formatText(sector.keterangan) %>
                                             </p>
                                             <% } else { %>
                                                 <p class="text-xs text-gray-400 dark:text-slate-500 italic">
