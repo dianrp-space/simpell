@@ -1,0 +1,53 @@
+<div id="imageLightbox" class="fixed inset-0 z-[120] hidden items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Preview foto">
+    <button type="button" id="imageLightboxClose" aria-label="Tutup preview"
+        class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-2xl leading-none flex items-center justify-center transition-colors">
+        &times;
+    </button>
+    <img id="imageLightboxImg" src="" alt=""
+        class="max-w-[92vw] max-h-[86vh] object-contain rounded-lg shadow-2xl bg-white/5 cursor-default">
+    <p id="imageLightboxCaption" class="absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[90vw] truncate px-3 py-1 rounded-full bg-black/50 text-white text-sm"></p>
+</div>
+<script>
+    (function () {
+        const modal = document.getElementById('imageLightbox');
+        const img = document.getElementById('imageLightboxImg');
+        const caption = document.getElementById('imageLightboxCaption');
+        const closeBtn = document.getElementById('imageLightboxClose');
+        if (!modal || !img) return;
+
+        function openLightbox(src, alt) {
+            if (!src) return;
+            img.src = src;
+            img.alt = alt || 'Foto';
+            if (caption) caption.textContent = alt || '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            img.src = '';
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('click', function (event) {
+            const trigger = event.target.closest('[data-lightbox-src]');
+            if (trigger) {
+                event.preventDefault();
+                openLightbox(trigger.getAttribute('data-lightbox-src'), trigger.getAttribute('data-lightbox-alt'));
+                return;
+            }
+            if (event.target === modal || event.target === closeBtn) {
+                closeLightbox();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeLightbox();
+            }
+        });
+    })();
+</script>

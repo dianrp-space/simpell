@@ -26,8 +26,18 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-sm">
             <% if (data.foto) { %>
-                <img src="/uploads/aset-kantor/<%= data.foto %>" alt="<%= data.nama %>"
-                    class="w-full h-56 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                <button type="button" data-lightbox-src="/uploads/aset-kantor/<%= data.foto %>"
+                    data-lightbox-alt="<%= data.nama || '' %>" title="Klik untuk memperbesar foto"
+                    class="block w-full relative group cursor-zoom-in rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <img src="/uploads/aset-kantor/<%= data.foto %>" alt="<%= data.nama %>"
+                        class="w-full h-56 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                    <span class="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/30 rounded-lg transition-colors">
+                        <span class="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-medium transition-opacity">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zm6-8h-4m2-2v4"></path></svg>
+                            Perbesar
+                        </span>
+                    </span>
+                </button>
             <% } else { %>
                 <div class="w-full h-56 rounded-lg bg-gray-100 dark:bg-gray-900 flex flex-col items-center justify-center text-gray-400">
                     <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -298,3 +308,5 @@
         </div>
     </div>
 </div>
+
+<%- include('../partials/image-lightbox') %>
