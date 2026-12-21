@@ -92,7 +92,7 @@
 
         // Initial setup for edit mode
         const initialNama = "<%= data && data.pelanggan ? data.pelanggan.nama_pelanggan : '' %>";
-        const initialNo = "<%= data ? data.no_jaringan : '' %>";
+        const initialNo = "<%= data && data.pelanggan ? data.pelanggan.no_jaringan : '' %>";
 
         if (initialNo && document.getElementById('selected_text').innerText.includes('Loading...')) {
             document.getElementById('selected_text').innerText = `${initialNo} - ${initialNama}`;

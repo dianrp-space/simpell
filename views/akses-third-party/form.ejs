@@ -47,7 +47,7 @@
                         </svg>
                         <span id="selected_text" class="text-sm font-medium text-blue-700 dark:text-blue-300">
                             <% if (data && data.pelanggan) { %>
-                                <%= data.no_jaringan %> - <%= data.pelanggan.nama_pelanggan %>
+                                <%= data.pelanggan.no_jaringan %> - <%= data.pelanggan.nama_pelanggan %>
                                         <% } else if (data && data.no_jaringan) { %>
                                             <%= data.no_jaringan %> (Customer ID: <%= data.pelanggan_id %>)
                                                     <% } %>

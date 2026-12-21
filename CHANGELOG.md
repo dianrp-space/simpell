@@ -7,6 +7,7 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 ### Pendingan GGN & PM
 
 - Saat mengedit data, nomor jaringan customer yang sudah terpilih sekarang tetap tampil di form edit.
+- Pola yang sama juga diperbaiki di form edit CPE, Akses M2M, VSAT Starlink, VSAT TDMA/SCPC, dan Akses 3rd Party agar nomor jaringan customer terpilih tetap tampil.
 
 ### Keterangan dan Rincian Multi-baris
 
