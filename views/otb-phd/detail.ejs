@@ -1,10 +1,7 @@
 <!-- OTB PHD Sector Detail - Table with Tube Rowspan -->
-<% const colorCSS={ 'Blue' : '#0000FF' , 'Orange' : '#FF8000' , 'Green' : '#00FF00' , 'Brown' : '#8B4513' , 'Gray'
-    : '#808080' , 'White' : '#FFFFFF' , 'Red' : '#FF0000' , 'Black' : '#000000' , 'Yellow' : '#FFFF00' , 'Purple'
-    : '#800080' , 'Pink' : '#FFC0CB' , 'Aqua' : '#00FFFF' }; const colorMapCSS={ 'Blue' : 'bg-blue-500' , 'Orange'
-    : 'bg-orange-500' , 'Green' : 'bg-green-500' , 'Brown' : 'bg-amber-700' , 'Gray' : 'bg-gray-400' , 'White'
-    : 'bg-gray-100 border border-gray-300' , 'Red' : 'bg-red-500' , 'Black' : 'bg-gray-900' , 'Yellow' : 'bg-yellow-400'
-    , 'Purple' : 'bg-purple-500' , 'Pink' : 'bg-pink-400' , 'Aqua' : 'bg-cyan-400' }; %>
+<% const colorCSS={ 'Blue' : '#0000FF' , 'Orange' : '#FF8C00' , 'Green' : '#008000' , 'Brown' : '#8B4513' , 'Gray'
+    : '#808080' , 'White' : '#FFFFFF' , 'Red' : '#FF0000' , 'Black' : '#000000' , 'Yellow' : '#FFD700' , 'Purple'
+    : '#800080' , 'Pink' : '#FF69B4' , 'Aqua' : '#00FFFF' }; %>
 
     <div class="space-y-6">
         <!-- Page Header -->
@@ -159,8 +156,8 @@
                         <thead class="sticky top-0 z-50 bg-white dark:bg-gray-800 shadow-md">
                             <tr
                                 class="bg-gradient-to-r from-blue-600 to-blue-700 text-white uppercase text-xs font-semibold tracking-wider">
-                                <th class="p-3 text-left border-r border-blue-500 w-24">Tube</th>
-                                <th class="p-3 text-center border-r border-blue-500 w-20">Core</th>
+                                <th class="px-2 py-3 text-left border-r border-blue-500 w-16">Tube</th>
+                                <th class="px-2 py-3 text-center border-r border-blue-500 w-12">Core</th>
                                 <th class="p-3 text-center border-r border-blue-500 w-28">Status</th>
                                 <th class="p-3 text-left border-r border-blue-500">Description Core</th>
                                 <th class="p-3 text-left border-r border-blue-500">Destination</th>
@@ -183,13 +180,13 @@
                         <tbody>
                             <% tubes.forEach(tube=> {
                                 const tubeColor = tube.tube_color || coreColors[(tube.tube_number - 1) % 12];
-                                const tubeClass = colorMapCSS[tubeColor] || 'bg-gray-200';
-                                const isWhite = tubeColor === 'White';
+                                const tubeHex = colorCSS[tubeColor] || '#808080';
+                                const tubeText = ['White', 'Yellow', 'Aqua', 'Pink'].includes(tubeColor) ? '#000000' : '#FFFFFF';
                                 %>
                                 <% tube.cores.forEach((core, coreIndex)=> {
                                     const coreColor = core.core_color || coreColors[(core.core_number - 1) % 12];
-                                    const coreClass = colorMapCSS[coreColor] || 'bg-gray-200';
-                                    const isCoreWhite = coreColor === 'White';
+                                    const coreBg = colorCSS[coreColor] || '#808080';
+                                    const coreText = ['White', 'Yellow', 'Aqua', 'Pink'].includes(coreColor) ? '#000000' : '#FFFFFF';
                                     const isFirstCore = coreIndex === 0;
                                     const isLastCore = coreIndex === tube.cores.length - 1;
                                     %>
@@ -197,26 +194,18 @@
                                         class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors <%= isLastCore ? 'border-b-2 border-b-gray-300 dark:border-b-gray-600' : '' %>">
                                         <% if (isFirstCore) { %>
                                             <td rowspan="<%= tube.cores.length %>"
-                                                class="p-0 border-r border-gray-200 dark:border-gray-700 align-top <%= tubeClass %> <%= isWhite ? 'text-gray-800' : 'text-white' %> sticky left-0 z-20">
-                                                <div
-                                                    class="sticky top-12 flex flex-col items-center justify-center h-full max-h-full py-4 px-3">
-                                                    <span class="font-bold text-lg">T<%= tube.tube_number %></span>
-                                                    <span class="text-xs opacity-80">
-                                                        <%= tubeColor %>
-                                                    </span>
+                                                class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky left-0 z-20 uppercase text-lg"
+                                                style="background-color: <%= tubeHex %>; color: <%= tubeText %>;">
+                                                <div class="odc-follow sticky flex justify-center" style="top: 48px;">
+                                                    <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
+                                                        Tube <%= tube.tube_number %>
+                                                    </div>
                                                 </div>
                                             </td>
                                             <% } %>
-                                                <td class="p-2 border-r border-gray-200 dark:border-gray-700">
-                                                    <div class="flex items-center gap-2 justify-center">
-                                                        <div
-                                                            class="w-6 h-6 rounded-full <%= coreClass %> flex items-center justify-center shadow-sm">
-                                                            <span
-                                                                class="text-xs font-bold <%= isCoreWhite ? 'text-gray-800' : 'text-white' %>">
-                                                                <%= core.core_number %>
-                                                            </span>
-                                                        </div>
-                                                    </div>
+                                                <td class="px-1 py-2 border-r border-gray-200 dark:border-gray-700 text-center text-sm font-bold"
+                                                    style="background-color: <%= coreBg %>; color: <%= coreText %>;">
+                                                    <%= core.core_number %>
                                                 </td>
                                                 <td
                                                     class="p-2 border-r border-gray-200 dark:border-gray-700 text-center">
