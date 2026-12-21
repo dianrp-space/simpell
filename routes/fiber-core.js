@@ -15,7 +15,13 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
     });
 
     function cleanSectorName(value) {
-        return String(value || '').replace(/\s+/g, ' ').trim();
+        return String(value || '')
+            .replace(/\r\n?/g, '\n')
+            .split('\n')
+            .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+            .join('\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
     }
 
     const CORE_COLORS = ['Blue', 'Orange', 'Green', 'Brown', 'Gray', 'White', 'Red', 'Black', 'Yellow', 'Purple', 'Pink', 'Aqua'];

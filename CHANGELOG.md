@@ -12,6 +12,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Diagram mendukung pencarian, filter tipe, buka/ringkas cabang, zoom, geser kanvas, layar penuh, serta panel detail node berisi posisi topologi, relasi data, detail teknis, tombol edit, tambah anak, dan hapus beserta cabangnya.
 - Warna garis koneksi dan label port mengikuti urutan warna optik standar (biru, oranye, hijau, dan seterusnya).
 
+### Data Core Project
+
+- Baris baru yang diketik di Nama Sector sekarang ikut tersimpan dan tampil sebagai baris baru di tabel daftar Sector serta judul detail Sector. Spasi berlebih di tiap baris tetap dirapikan tanpa menghilangkan pemisah baris.
+
 ### Aset Kantor
 
 - Menambahkan modul Aset Kantor di grup menu Manajemen dengan satu jenis pencatatan aset untuk semua barang kantor tanpa wajib nomor seri/register pusat. Kode aset dibuat otomatis dengan format `AK-0001`.
