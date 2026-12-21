@@ -151,7 +151,7 @@
             <!-- Desktop Table with Tube Rowspan -->
             <div
                 class="hidden md:block bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm">
-                <div class="overflow-auto max-h-[80vh] relative">
+                <div id="otbCoreMatrix" class="overflow-auto max-h-[80vh] relative">
                     <table class="w-full text-sm border-collapse">
                         <thead class="sticky top-0 z-50 bg-white dark:bg-gray-800 shadow-md">
                             <tr
@@ -196,7 +196,7 @@
                                             <td rowspan="<%= tube.cores.length %>"
                                                 class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky left-0 z-20 uppercase text-lg"
                                                 style="background-color: <%= tubeHex %>; color: <%= tubeText %>;">
-                                                <div class="odc-follow sticky flex justify-center" style="top: 48px;">
+                                                <div class="odc-follow sticky flex justify-center" style="top: var(--odc-head-h, 48px);">
                                                     <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                                         Tube <%= tube.tube_number %>
                                                     </div>
@@ -574,5 +574,17 @@
         // Close on Escape
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeOtbEditModal();
+        });
+
+        // --- STICKY LABEL OFFSET (ikut tinggi header tabel) ---
+        document.addEventListener('DOMContentLoaded', function () {
+            const otbMatrix = document.getElementById('otbCoreMatrix');
+            function syncOtbHeaderHeight() {
+                if (!otbMatrix) return;
+                const thead = otbMatrix.querySelector('thead');
+                if (thead) otbMatrix.style.setProperty('--odc-head-h', thead.offsetHeight + 'px');
+            }
+            syncOtbHeaderHeight();
+            window.addEventListener('resize', syncOtbHeaderHeight);
         });
     </script>
