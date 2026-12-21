@@ -1,0 +1,150 @@
+<% const item = data || {}; %>
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="<%= data ? '/aset-kantor/' + data.id : '/aset-kantor' %>" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white"><%= data ? 'Edit' : 'Tambah' %> Aset Kantor</h1>
+            <p class="text-gray-500 dark:text-gray-400">Satu data aset untuk semua jenis barang kantor</p>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm">
+        <form action="<%= data ? '/aset-kantor/' + data.id + '?_method=PUT' : '/aset-kantor' %>" method="POST" enctype="multipart/form-data" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Kode Aset</label>
+                    <% if (data) { %>
+                        <input type="text" value="<%= item.kode || '-' %>" disabled
+                            class="w-full px-4 py-3 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-500 dark:text-gray-400 font-mono">
+                    <% } else { %>
+                        <div class="w-full px-4 py-3 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-500 dark:text-gray-400 text-sm">
+                            Dibuat otomatis (contoh: AK-0001)
+                        </div>
+                    <% } %>
+                </div>
+                <div>
+                    <label for="nama" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nama Aset <span class="text-red-500">*</span></label>
+                    <input type="text" id="nama" name="nama" required value="<%= item.nama || '' %>"
+                        placeholder="Contoh: Tangga Aluminium, Wearpack, Bor"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="kategori" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Kategori</label>
+                    <input list="kategori_list" type="text" id="kategori" name="kategori" value="<%= item.kategori || '' %>"
+                        placeholder="Contoh: Peralatan / Wearpack / Tangga"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    <datalist id="kategori_list"><% kategori.forEach(function (value) { %><option value="<%= value %>"><% }); %></datalist>
+                </div>
+                <div>
+                    <label for="lokasi" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Lokasi</label>
+                    <input list="lokasi_list" type="text" id="lokasi" name="lokasi" value="<%= item.lokasi || '' %>"
+                        placeholder="Contoh: Gudang / Kantor"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    <datalist id="lokasi_list"><% lokasi.forEach(function (value) { %><option value="<%= value %>"><% }); %></datalist>
+                </div>
+                <div>
+                    <label for="jumlah" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Jumlah <span class="text-red-500">*</span></label>
+                    <input type="number" id="jumlah" name="jumlah" required min="1" step="1" value="<%= item.jumlah != null ? item.jumlah : 1 %>"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="satuan" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Satuan</label>
+                    <input list="satuan_list" type="text" id="satuan" name="satuan" value="<%= item.satuan || 'Unit' %>"
+                        placeholder="Unit / Pcs / Set"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    <datalist id="satuan_list"><% satuan.forEach(function (value) { %><option value="<%= value %>"><% }); %></datalist>
+                </div>
+                <div>
+                    <label for="kondisi" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Kondisi</label>
+                    <select id="kondisi" name="kondisi"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                        <option value="">-</option>
+                        <% kondisiList.forEach(function (value) { %>
+                            <option value="<%= value %>" <%= (item.kondisi || 'Baik') === value ? 'selected' : '' %>><%= value %></option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div>
+                    <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                    <select id="status" name="status" required
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                        <% statuses.forEach(function (value) { %>
+                            <option value="<%= value %>" <%= (item.status || 'Tersedia') === value ? 'selected' : '' %>><%= value %></option>
+                        <% }); %>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Status Dipinjam/Tersedia juga diperbarui otomatis saat transaksi dicatat.</p>
+                </div>
+                <div>
+                    <label for="jadwal_pengecekan" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Jadwal Pengecekan</label>
+                    <select id="jadwal_pengecekan" name="jadwal_pengecekan"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tidak berkala</option>
+                        <% jadwalList.forEach(function (value) { %>
+                            <option value="<%= value %>" <%= item.jadwal_pengecekan === value ? 'selected' : '' %>><%= value %></option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div>
+                    <label for="pemakai_terakhir" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Pemakai / Peminjam Terakhir</label>
+                    <input list="pemakai_list" type="text" id="pemakai_terakhir" name="pemakai_terakhir" value="<%= item.pemakai_terakhir || '' %>"
+                        placeholder="Nama pemakai terakhir"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    <datalist id="pemakai_list"><% pemakai.forEach(function (value) { %><option value="<%= value %>"><% }); %></datalist>
+                </div>
+                <div>
+                    <label for="tanggal_pemakai_terakhir" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tanggal Pemakai Terakhir</label>
+                    <input type="date" id="tanggal_pemakai_terakhir" name="tanggal_pemakai_terakhir"
+                        value="<%= item.tanggal_pemakai_terakhir ? moment(item.tanggal_pemakai_terakhir).format('YYYY-MM-DD') : '' %>"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="catatan" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Catatan</label>
+                    <textarea id="catatan" name="catatan" rows="3"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                        placeholder="Spesifikasi, nomor seri jika ada, atau keterangan lain"><%= item.catatan || '' %></textarea>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="foto" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Foto Barang (opsional)</label>
+                    <div class="flex flex-col sm:flex-row gap-4 items-start">
+                        <div id="fotoPreviewWrap" class="<%= item.foto ? '' : 'hidden' %>">
+                            <img id="fotoPreview" src="<%= item.foto ? '/uploads/aset-kantor/' + item.foto : '' %>" alt="Foto aset"
+                                class="w-28 h-28 rounded-xl object-cover border border-gray-200 dark:border-gray-700">
+                        </div>
+                        <div class="flex-1 w-full space-y-2">
+                            <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/gif,image/webp"
+                                class="block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900/20 dark:file:text-blue-400">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Format JPG, PNG, GIF, atau WEBP. Maksimal 10 MB.</p>
+                            <% if (data && item.foto) { %>
+                                <label class="inline-flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
+                                    <input type="checkbox" name="hapus_foto" value="1" class="rounded border-gray-300 text-red-600 focus:ring-red-500">
+                                    Hapus foto saat ini
+                                </label>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <a href="<%= data ? '/aset-kantor/' + data.id : '/aset-kantor' %>" class="px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-lg">Batal</a>
+                <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg"><%= data ? 'Simpan Perubahan' : 'Tambah Aset' %></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const input = document.getElementById('foto');
+        const preview = document.getElementById('fotoPreview');
+        const wrap = document.getElementById('fotoPreviewWrap');
+        if (!input || !preview || !wrap) return;
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            preview.src = URL.createObjectURL(file);
+            wrap.classList.remove('hidden');
+        });
+    })();
+</script>

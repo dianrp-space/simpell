@@ -35,6 +35,9 @@ const RadioLinkAp = require('./RadioLinkAp');
 const RadioLinkClient = require('./RadioLinkClient');
 const AksesThirdParty = require('./AksesThirdParty');
 const Patroli = require('./Patroli');
+const AsetKantor = require('./AsetKantor');
+const AsetKantorTransaksi = require('./AsetKantorTransaksi');
+const AsetKantorPengecekan = require('./AsetKantorPengecekan');
 const ActivityLog = require('./ActivityLog');
 const PasswordResetRequest = require('./PasswordResetRequest');
 const AdminNotification = require('./AdminNotification');
@@ -137,6 +140,27 @@ RadioLinkClient.belongsTo(Pelanggan, { foreignKey: 'pelanggan_id', as: 'pelangga
 Pelanggan.hasMany(AksesThirdParty, { foreignKey: 'pelanggan_id', as: 'aksesThirdPartyList' });
 AksesThirdParty.belongsTo(Pelanggan, { foreignKey: 'pelanggan_id', as: 'pelanggan' });
 
+// Aset Kantor relationships
+AsetKantor.hasMany(AsetKantorTransaksi, {
+    foreignKey: 'aset_id',
+    as: 'transaksi',
+    onDelete: 'CASCADE'
+});
+AsetKantorTransaksi.belongsTo(AsetKantor, {
+    foreignKey: 'aset_id',
+    as: 'aset'
+});
+
+AsetKantor.hasMany(AsetKantorPengecekan, {
+    foreignKey: 'aset_id',
+    as: 'pengecekan',
+    onDelete: 'CASCADE'
+});
+AsetKantorPengecekan.belongsTo(AsetKantor, {
+    foreignKey: 'aset_id',
+    as: 'aset'
+});
+
 // Activity Log and Password Reset Associations
 User.hasMany(ActivityLog, { foreignKey: 'user_id', as: 'logs' });
 ActivityLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
@@ -224,6 +248,9 @@ module.exports = {
     RadioLinkClient,
     AksesThirdParty,
     Patroli,
+    AsetKantor,
+    AsetKantorTransaksi,
+    AsetKantorPengecekan,
     ActivityLog,
     PasswordResetRequest,
     AdminNotification

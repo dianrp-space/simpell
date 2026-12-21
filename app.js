@@ -102,6 +102,7 @@ try {
     const pelangganRoutes = require('./routes/pelanggan');
     const activityLogRoutes = require('./routes/activity-log');
     const changelogRoutes = require('./routes/changelog');
+    const asetKantorRoutes = require('./routes/aset-kantor');
     const qcPsbRoutes = require('./routes/qc-psb');
     const msFoRoutes = require('./routes/ms-fo');
     const pendingMsFoRoutes = require('./routes/pending-ms-fo');
@@ -281,6 +282,7 @@ try {
     app.use('/data-core', isStaff, dataCoreRoutes);
     app.use('/pelanggan', isStaff, pelangganRoutes);
     app.use('/patroli', isStaff, require('./routes/patroli'));
+    app.use('/aset-kantor', isStaff, asetKantorRoutes);
     app.use('/activity-log', isStaff, activityLogRoutes);
     app.use('/changelog', isStaff, changelogRoutes);
     app.use('/admin/users', isStaff, require('./routes/user-management'));

@@ -474,7 +474,7 @@
                 </li>
                 <% } %>
 
-                <% if (isAdmin) { %>
+                <% if (isAdmin || canSeeMenu('aset-kantor')) { %>
                 <li class="nav-group" data-group="manajemen">
                     <button type="button" class="nav-group-toggle group-label w-full mt-3 py-2.5 px-3 flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wide rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 shadow-sm shadow-blue-500/25 hover:from-blue-600 hover:to-blue-700 transition-colors" aria-expanded="true" aria-controls="nav-group-manajemen">
                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -487,6 +487,17 @@
                         </svg>
                     </button>
                     <ul id="nav-group-manajemen" class="nav-group-items space-y-1.5">
+                <% if (canSeeMenu('aset-kantor')) { %>
+                <li>
+                    <a href="/aset-kantor" class="<%= navClass(currentPath.startsWith('/aset-kantor')) %>">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                        <span class="sidebar-text whitespace-normal leading-snug">ASET KANTOR</span>
+                    </a>
+                </li>
+                <% } %>
+                <% if (isAdmin) { %>
                 <li>
                     <a href="/activity-log?source=simpell" class="<%= navClass(currentPath.startsWith('/activity-log')) %>">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -503,6 +514,7 @@
                         <span class="sidebar-text whitespace-normal leading-snug">CHANGELOG</span>
                     </a>
                 </li>
+                <% } %>
                     </ul>
                 </li>
                 <% } %>

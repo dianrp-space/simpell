@@ -28,7 +28,8 @@ const MENUS = [
     { key: 'odc', label: 'Data ODC', prefix: '/odc', group: 'Data FO Kepri' },
     { key: 'data-spliter', label: 'Data Spliter', prefix: '/data-spliter', group: 'Data FO Kepri' },
     { key: 'data-core-remote', label: 'Data Core Remote', prefix: '/data-core-remote', group: 'Data FO Kepri' },
-    { key: 'data-core-trunk', label: 'Data Core Trunk', prefix: '/data-core-trunk', group: 'Data FO Kepri' }
+    { key: 'data-core-trunk', label: 'Data Core Trunk', prefix: '/data-core-trunk', group: 'Data FO Kepri' },
+    { key: 'aset-kantor', label: 'Aset Kantor', prefix: '/aset-kantor', group: 'Manajemen' }
 ];
 
 const MENU_KEYS = new Set(MENUS.map((menu) => menu.key));

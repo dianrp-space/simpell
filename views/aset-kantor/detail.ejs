@@ -1,0 +1,270 @@
+<% const cek = checkInfo(data); %>
+<div class="max-w-6xl space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <a href="/aset-kantor" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700 rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white"><%= data.nama %></h1>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    <span class="font-mono"><%= data.kode || '-' %></span>
+                    <% if (data.kategori) { %> · <%= data.kategori %><% } %>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <% if (isEditor) { %>
+                <a href="/aset-kantor/<%= data.id %>/edit" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg">Edit</a>
+                <form action="/aset-kantor/<%= data.id %>?_method=DELETE" method="POST" class="inline" onsubmit="return confirmSubmit(this, 'Hapus aset ini beserta riwayatnya?')">
+                    <button type="submit" class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg">Hapus</button>
+                </form>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-sm">
+            <% if (data.foto) { %>
+                <img src="/uploads/aset-kantor/<%= data.foto %>" alt="<%= data.nama %>"
+                    class="w-full h-56 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+            <% } else { %>
+                <div class="w-full h-56 rounded-lg bg-gray-100 dark:bg-gray-900 flex flex-col items-center justify-center text-gray-400">
+                    <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <span class="text-sm">Belum ada foto</span>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Jumlah Total</p>
+                <p class="font-semibold text-gray-900 dark:text-white text-lg"><%= data.jumlah %> <%= data.satuan || '' %></p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Tersedia</p>
+                <p class="font-semibold text-lg <%= data.jumlah_tersedia > 0 ? 'text-green-600 dark:text-green-400' : 'text-gray-500' %>"><%= data.jumlah_tersedia %> <%= data.satuan || '' %></p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Status</p>
+                <% const statusClass = data.status === 'Tersedia'
+                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                    : (data.status === 'Dipinjam'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
+                        : (data.status === 'Perbaikan'
+                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
+                            : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400')); %>
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= statusClass %>"><%= data.status %></span>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Kondisi</p>
+                <p class="font-medium text-gray-900 dark:text-white"><%= data.kondisi || '-' %></p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Lokasi</p>
+                <p class="font-medium text-gray-900 dark:text-white"><%= data.lokasi || '-' %></p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Jadwal Pengecekan</p>
+                <p class="font-medium text-gray-900 dark:text-white"><%= data.jadwal_pengecekan || 'Tidak berkala' %></p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Pengecekan Terakhir</p>
+                <p class="font-medium text-gray-900 dark:text-white"><%= data.pengecekan_terakhir ? moment(data.pengecekan_terakhir).format('DD/MM/YYYY') : 'Belum pernah' %></p>
+                <% if (cek.due) { %>
+                    <span class="inline-flex mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">Jatuh tempo</span>
+                <% } else if (cek.next) { %>
+                    <p class="text-xs text-gray-500 mt-1">Berikutnya: <%= moment(cek.next).format('DD/MM/YYYY') %></p>
+                <% } %>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p class="text-xs text-gray-500 mb-1">Pemakai / Peminjam Terakhir</p>
+                <p class="font-medium text-gray-900 dark:text-white"><%= data.pemakai_terakhir || '-' %></p>
+                <% if (data.tanggal_pemakai_terakhir) { %>
+                    <p class="text-xs text-gray-500 mt-1"><%= moment(data.tanggal_pemakai_terakhir).format('DD/MM/YYYY') %></p>
+                <% } %>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg sm:col-span-2">
+                <p class="text-xs text-gray-500 mb-1">Catatan</p>
+                <p class="font-medium text-gray-900 dark:text-white"><%- formatText(data.catatan) %></p>
+            </div>
+        </div>
+    </div>
+
+    <% if (isEditor) { %>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Catat Pemakaian / Peminjaman</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Stok tersedia saat ini: <span class="font-semibold text-gray-700 dark:text-gray-200"><%= data.jumlah_tersedia %> <%= data.satuan || '' %></span></p>
+            <form action="/aset-kantor/<%= data.id %>/transaksi" method="POST" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="trx_tanggal" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Tanggal</label>
+                        <input type="date" id="trx_tanggal" name="tanggal" required value="<%= moment().format('YYYY-MM-DD') %>"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="trx_jenis" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Jenis</label>
+                        <select id="trx_jenis" name="jenis" required
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                            <% jenisTransaksi.forEach(function (value) { %>
+                                <option value="<%= value %>"><%= value %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="trx_jumlah" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Jumlah</label>
+                        <input type="number" id="trx_jumlah" name="jumlah" required min="1" step="1" value="1"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="trx_pemakai" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Pemakai / Peminjam</label>
+                        <input list="pemakai_list" type="text" id="trx_pemakai" name="pemakai" required placeholder="Nama orang"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                        <datalist id="pemakai_list"><% pemakai.forEach(function (value) { %><option value="<%= value %>"><% }); %></datalist>
+                    </div>
+                </div>
+                <div>
+                    <label for="trx_keterangan" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Keterangan</label>
+                    <textarea id="trx_keterangan" name="keterangan" rows="2"
+                        class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                        placeholder="Keperluan atau catatan transaksi"></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg">Simpan Transaksi</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Catat Pengecekan</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Jumlah sistem saat ini: <span class="font-semibold text-gray-700 dark:text-gray-200"><%= data.jumlah %> <%= data.satuan || '' %></span></p>
+            <form action="/aset-kantor/<%= data.id %>/pengecekan" method="POST" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cek_tanggal" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Tanggal</label>
+                        <input type="date" id="cek_tanggal" name="tanggal" required value="<%= moment().format('YYYY-MM-DD') %>"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="cek_jumlah" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Jumlah Fisik</label>
+                        <input type="number" id="cek_jumlah" name="jumlah_fisik" required min="0" step="1" value="<%= data.jumlah %>"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="cek_kondisi" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Kondisi</label>
+                        <select id="cek_kondisi" name="kondisi"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                            <option value="">-</option>
+                            <% kondisiList.forEach(function (value) { %>
+                                <option value="<%= value %>" <%= (data.kondisi || 'Baik') === value ? 'selected' : '' %>><%= value %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cek_petugas" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Petugas</label>
+                        <input type="text" id="cek_petugas" name="petugas" value="<%= user ? user.nama : '' %>"
+                            class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="cek_catatan" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Catatan Pengecekan</label>
+                    <textarea id="cek_catatan" name="catatan" rows="2"
+                        class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                        placeholder="Temuan atau tindak lanjut"></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg">Simpan Pengecekan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <% } %>
+
+    <!-- Riwayat Transaksi -->
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Riwayat Pemakaian / Peminjaman</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Tanggal</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Jenis</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Jumlah</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Pemakai / Peminjam</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <% if (!transaksi.length) { %>
+                        <tr><td colspan="5" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">Belum ada transaksi</td></tr>
+                    <% } else { %>
+                        <% transaksi.forEach(function (item) { %>
+                            <% const jenisClass = item.jenis === 'Pengembalian'
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                                : (item.jenis === 'Pemakaian'
+                                    ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400'
+                                    : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'); %>
+                            <tr class="text-sm">
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300"><%= item.tanggal ? moment(item.tanggal).format('DD/MM/YYYY') : '-' %></td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= jenisClass %>"><%= item.jenis %></span>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-900 dark:text-white font-medium"><%= item.jumlah %></td>
+                                <td class="px-4 py-3 text-gray-900 dark:text-white"><%= item.pemakai || '-' %></td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 min-w-[220px]"><%- formatText(item.keterangan) %></td>
+                            </tr>
+                        <% }); %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Riwayat Pengecekan -->
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Riwayat Pengecekan</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Tanggal</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Jumlah Sistem</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Jumlah Fisik</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Selisih</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Kondisi</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Petugas</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Catatan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <% if (!pengecekan.length) { %>
+                        <tr><td colspan="7" class="px-6 py-8 text-center text-gray-500 dark:text-gray-400">Belum ada pengecekan</td></tr>
+                    <% } else { %>
+                        <% pengecekan.forEach(function (item) { %>
+                            <tr class="text-sm">
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300"><%= item.tanggal ? moment(item.tanggal).format('DD/MM/YYYY') : '-' %></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-900 dark:text-white"><%= item.jumlah_sistem %></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-900 dark:text-white"><%= item.jumlah_fisik %></td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= item.selisih === 0 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' %>">
+                                        <%= item.selisih > 0 ? '+' + item.selisih : item.selisih %>
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300"><%= item.kondisi || '-' %></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300"><%= item.petugas || '-' %></td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 min-w-[220px]"><%- formatText(item.catatan) %></td>
+                            </tr>
+                        <% }); %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
