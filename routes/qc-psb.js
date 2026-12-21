@@ -1,15 +1,48 @@
 const express = require('express');
 const router = express.Router();
-const { Op } = require('sequelize');
 const ExcelJS = require('exceljs');
 const { QcPsb } = require('../models');
 const pelangganChoices = require('../utils/pelangganChoices');
 const { isEditor } = require('../middleware/auth');
 const { paginate } = require('../utils/paginate');
 const logActivity = require('../utils/activityLogger');
+const sequelize = require('../config/database');
+const { readList, buildWhere, columnMeta, listHref } = require('../utils/listState');
 
 const STATUSES = ['Pending', 'Progress', 'Done'];
+const BASE = '/qc-psb';
 const SEARCH_FIELDS = ['nojar', 'qc_ke', 'jenis', 'customer', 'akses', 'pj', 'keterangan'];
+const COLUMNS = [
+    { key: 'tanggal', label: 'Tanggal', placeholder: 'dd/mm/yyyy' },
+    { key: 'nojar', label: 'No Jaringan' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'qc_ke', label: 'QC ke' },
+    { key: 'jenis', label: 'Jenis' },
+    { key: 'akses', label: 'Akses' },
+    { key: 'pj', label: 'PJ' },
+    { key: 'status', label: 'Status' },
+    { key: 'keterangan', label: 'Keterangan' }
+];
+const LIST_OPTIONS = {
+    statuses: STATUSES,
+    sort: 'tanggal',
+    dir: 'desc',
+    sequelize,
+    dateField: 'tanggal',
+    searchFields: SEARCH_FIELDS
+};
+
+function listOrder(state) {
+    const dir = state.sorting ? state.dir : 'DESC';
+    const key = state.sorting ? state.sortKey : 'tanggal';
+    return [[key, dir], ['id', 'DESC']];
+}
+
+async function listStateFor(query) {
+    const lists = await suggestions();
+    const state = readList(query, COLUMNS, { ...LIST_OPTIONS, statuses: lists.statuses });
+    return { state, lists };
+}
 
 function payloadFrom(body) {
     const text = (value) => {
@@ -49,14 +82,11 @@ async function suggestions() {
 
 router.get('/export', async (req, res) => {
     try {
-        const { search, status } = req.query;
-        const where = {};
-        if (search) {
-            where[Op.or] = SEARCH_FIELDS.map((field) => ({ [field]: { [Op.like]: `%${search}%` } }));
-        }
-        if (status) where.status = status;
-
-        const data = await QcPsb.findAll({ where, order: [['tanggal', 'DESC'], ['id', 'DESC']] });
+        const { state } = await listStateFor(req.query);
+        const data = await QcPsb.findAll({
+            where: buildWhere(state, LIST_OPTIONS),
+            order: listOrder(state)
+        });
         const workbook = new ExcelJS.Workbook();
         const sheet = workbook.addWorksheet('QC PSB & PROJECT');
         sheet.columns = [
@@ -101,24 +131,23 @@ router.get('/export', async (req, res) => {
 
 router.get('/', async (req, res) => {
     try {
-        const { search, status } = req.query;
-        const where = {};
-        if (search) {
-            where[Op.or] = SEARCH_FIELDS.map((field) => ({ [field]: { [Op.like]: `%${search}%` } }));
-        }
-        if (status) where.status = status;
+        const { state, lists } = await listStateFor(req.query);
         const { rows, pagination } = await paginate(QcPsb, req, {
-            where,
-            order: [['tanggal', 'DESC'], ['id', 'DESC']]
+            where: buildWhere(state, LIST_OPTIONS),
+            order: listOrder(state)
         });
-        const lists = await suggestions();
         res.render('qc-psb/index', {
             title: 'QC PSB & Project - SIMPELL',
             data: rows,
             pagination,
-            search: search || '',
-            status: status || '',
-            statuses: lists.statuses
+            search: state.search,
+            status: state.status,
+            statuses: lists.statuses,
+            filters: state.filters,
+            sort: state.sorting ? state.sortKey : '',
+            dir: state.sorting ? state.dir.toLowerCase() : '',
+            columns: columnMeta(BASE, state, COLUMNS),
+            exportHref: listHref(BASE + '/export', state)
         });
     } catch (error) {
         console.error('QC PSB List Error:', error);

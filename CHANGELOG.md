@@ -4,6 +4,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-12-21
 
+### QC PSB & Project
+
+- Tabel QC PSB & Project sekarang punya filter di setiap kolom, pengurutan lewat judul kolom, dan hasil filter/pengurutan ikut dipakai saat Download Excel.
+
 ### Pendingan GGN & PM
 
 - Saat mengedit data, nomor jaringan customer yang sudah terpilih sekarang tetap tampil di form edit.
