@@ -6,6 +6,21 @@
         return fallback === undefined ? '' : fallback;
     };
     const currentTipe = val('tipe', 'ODP');
+    const selectedOdpId = String(val('odp_id'));
+    const selectedOdp = (options.odpOptions || []).find(function (odp) {
+        return String(odp.id) === selectedOdpId;
+    });
+    const selectedOdpLabel = selectedOdp ? selectedOdp.nama_odp : '';
+    const pelangganLabel = function (pelanggan) {
+        return (pelanggan.nama_pelanggan || '') +
+            (pelanggan.no_jaringan ? ' · ' + pelanggan.no_jaringan : '') +
+            (pelanggan.status && pelanggan.status !== 'Active' ? ' (' + pelanggan.status + ')' : '');
+    };
+    const selectedPelangganId = String(val('pelanggan_id'));
+    const selectedPelanggan = (options.pelangganOptions || []).find(function (pelanggan) {
+        return String(pelanggan.id) === selectedPelangganId;
+    });
+    const selectedPelangganLabel = selectedPelanggan ? pelangganLabel(selectedPelanggan) : '';
 %>
 <div class="max-w-5xl mx-auto space-y-6">
     <div class="flex items-center gap-4">
@@ -106,32 +121,40 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                    <label for="odp_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data ODP</label>
-                    <select id="odp_id" name="odp_id"
-                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
-                        <option value="">— Tidak terhubung (teks bebas) —</option>
-                        <% options.odpOptions.forEach(function (odp) { %>
-                            <option value="<%= odp.id %>" data-nama="<%= odp.nama_odp %>"
-                                <%= String(val('odp_id')) === String(odp.id) ? 'selected' : '' %>><%= odp.nama_odp %></option>
-                        <% }); %>
-                    </select>
+                    <label for="odp_search" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data ODP</label>
+                    <div class="spliter-combo relative" data-combo="odp">
+                        <div class="relative">
+                            <input type="text" id="odp_search" autocomplete="off" value="<%= selectedOdpLabel %>"
+                                placeholder="Ketik untuk mencari Data ODP..."
+                                class="w-full px-4 py-3 pr-10 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                            <input type="hidden" id="odp_id" name="odp_id" value="<%= val('odp_id') %>">
+                            <button type="button" data-combo-clear aria-label="Kosongkan Data ODP"
+                                class="<%= selectedOdpLabel ? '' : 'hidden ' %>absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 dark:hover:text-white dark:hover:bg-gray-700 transition-colors">&times;</button>
+                        </div>
+                        <div data-combo-dropdown
+                            class="hidden absolute z-50 w-full mt-1 max-h-64 overflow-y-auto rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-lg"></div>
+                    </div>
                     <% if (!options.odpOptions.length) { %>
-                        <p class="mt-1.5 text-xs text-amber-600 dark:text-amber-400">Belum ada data ODP. Isi Nama Node dengan teks bebas bila perlu.</p>
+                        <p class="mt-1.5 text-xs text-amber-600 dark:text-amber-400">Belum ada data ODP. Relasi boleh dikosongkan dan nama ODP bisa diketik manual di kolom Nama Node.</p>
                     <% } else { %>
-                        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Nama node akan terisi otomatis bila masih kosong.</p>
+                        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Ketik nama ODP untuk mencari. Relasi opsional; ODP yang belum terdaftar tetap bisa memakai teks bebas di Nama Node.</p>
                     <% } %>
                 </div>
                 <div>
-                    <label for="pelanggan_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Customer / Pelanggan</label>
-                    <select id="pelanggan_id" name="pelanggan_id"
-                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
-                        <option value="">— Tidak terhubung (teks bebas) —</option>
-                        <% options.pelangganOptions.forEach(function (pelanggan) { %>
-                            <option value="<%= pelanggan.id %>" data-nama="<%= pelanggan.nama_pelanggan %>"
-                                <%= String(val('pelanggan_id')) === String(pelanggan.id) ? 'selected' : '' %>><%= pelanggan.nama_pelanggan %><%= pelanggan.no_jaringan ? ' · ' + pelanggan.no_jaringan : '' %><%= pelanggan.status && pelanggan.status !== 'Active' ? ' (' + pelanggan.status + ')' : '' %></option>
-                        <% }); %>
-                    </select>
-                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Bisa juga untuk titik non-pelanggan seperti ATM, GPN, atau gedung dengan nama bebas.</p>
+                    <label for="pelanggan_search" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Customer / Pelanggan</label>
+                    <div class="spliter-combo relative" data-combo="pelanggan">
+                        <div class="relative">
+                            <input type="text" id="pelanggan_search" autocomplete="off" value="<%= selectedPelangganLabel %>"
+                                placeholder="Ketik nama atau nomor jaringan..."
+                                class="w-full px-4 py-3 pr-10 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                            <input type="hidden" id="pelanggan_id" name="pelanggan_id" value="<%= val('pelanggan_id') %>">
+                            <button type="button" data-combo-clear aria-label="Kosongkan Data Pelanggan"
+                                class="<%= selectedPelangganLabel ? '' : 'hidden ' %>absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 dark:hover:text-white dark:hover:bg-gray-700 transition-colors">&times;</button>
+                        </div>
+                        <div data-combo-dropdown
+                            class="hidden absolute z-50 w-full mt-1 max-h-64 overflow-y-auto rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-lg"></div>
+                    </div>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Cari berdasarkan nama customer atau nomor jaringan. Bisa juga untuk titik non-pelanggan seperti ATM, GPN, atau gedung dengan nama bebas.</p>
                 </div>
             </div>
         </div>
@@ -216,6 +239,8 @@
     </form>
 </div>
 
+<script id="spliterOdpChoices" type="application/json"><%- JSON.stringify(options.odpOptions || []).replace(/</g, '\\u003c') %></script>
+<script id="spliterPelangganChoices" type="application/json"><%- JSON.stringify(options.pelangganOptions || []).replace(/</g, '\\u003c') %></script>
 <script>
     (function () {
         const parentSelect = document.getElementById('parent_id');
@@ -224,8 +249,6 @@
         const rasioInput = document.getElementById('rasio');
         const kapasitasInput = document.getElementById('jumlah_port');
         const namaInput = document.getElementById('nama');
-        const odpSelect = document.getElementById('odp_id');
-        const pelangganSelect = document.getElementById('pelanggan_id');
 
         function updateParentHelp() {
             if (!parentSelect || !portInput || !portHelp) return;
@@ -268,20 +291,238 @@
             kapasitasInput.addEventListener('input', function () { capacityTouched = true; });
         }
 
-        function bindRelation(select) {
-            if (!select || !namaInput) return;
-            let lastAuto = '';
-            select.addEventListener('change', function () {
-                const option = select.options[select.selectedIndex];
-                const nama = option ? (option.getAttribute('data-nama') || '') : '';
-                if (!nama) return;
-                if (!namaInput.value.trim() || namaInput.value === lastAuto) {
-                    namaInput.value = nama;
-                    lastAuto = nama;
+        function parseChoices(id) {
+            const el = document.getElementById(id);
+            if (!el) return [];
+            try {
+                return JSON.parse(el.textContent || '[]');
+            } catch (error) {
+                return [];
+            }
+        }
+
+        const odpChoices = parseChoices('spliterOdpChoices');
+        const pelangganChoices = parseChoices('spliterPelangganChoices');
+        const MAX_RESULTS = 50;
+        let lastAutoName = '';
+
+        function applyAutoName(name) {
+            if (!namaInput || !name) return;
+            if (!namaInput.value.trim() || namaInput.value === lastAutoName) {
+                namaInput.value = name;
+                lastAutoName = name;
+            }
+        }
+
+        function pelangganOptionText(item) {
+            return (item.nama_pelanggan || '') +
+                (item.no_jaringan ? ' · ' + item.no_jaringan : '') +
+                (item.status && item.status !== 'Active' ? ' (' + item.status + ')' : '');
+        }
+
+        function initCombo(key, choices, config) {
+            const root = document.querySelector('[data-combo="' + key + '"]');
+            if (!root) return null;
+            const search = root.querySelector('input[type="text"]');
+            const hidden = root.querySelector('input[type="hidden"]');
+            const dropdown = root.querySelector('[data-combo-dropdown]');
+            const clearBtn = root.querySelector('[data-combo-clear]');
+            if (!search || !hidden || !dropdown) return null;
+
+            let selectedLabel = search.value.trim();
+
+            function hide() {
+                dropdown.classList.add('hidden');
+            }
+
+            function syncClear() {
+                if (!clearBtn) return;
+                clearBtn.classList.toggle('hidden', !search.value.trim() && !hidden.value);
+            }
+
+            function selectItem(item, closeAfter) {
+                hidden.value = String(item.id);
+                selectedLabel = config.optionText(item);
+                search.value = selectedLabel;
+                applyAutoName(config.nameOf(item));
+                syncClear();
+                if (closeAfter !== false) hide();
+            }
+
+            function clearSelection(focusSearch) {
+                hidden.value = '';
+                selectedLabel = '';
+                search.value = '';
+                syncClear();
+                if (focusSearch) search.focus();
+            }
+
+            function makeRow(primaryText, secondaryText, onPick, extraClass) {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'block w-full px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-0 ' + (extraClass || '');
+                row.addEventListener('mousedown', function (event) { event.preventDefault(); });
+                const primary = document.createElement('div');
+                primary.className = 'text-sm font-medium text-gray-900 dark:text-white';
+                primary.textContent = primaryText;
+                row.appendChild(primary);
+                if (secondaryText) {
+                    const secondary = document.createElement('div');
+                    secondary.className = 'text-xs text-gray-500 dark:text-gray-400 mt-0.5';
+                    secondary.textContent = secondaryText;
+                    row.appendChild(secondary);
+                }
+                row.addEventListener('click', onPick);
+                return row;
+            }
+
+            function render(query) {
+                const q = String(query || '').trim().toLowerCase();
+                const filtered = choices.filter(function (item) {
+                    if (!q) return true;
+                    return config.searchText(item).toLowerCase().includes(q);
+                });
+                const shown = filtered.slice(0, MAX_RESULTS);
+                dropdown.innerHTML = '';
+
+                const clearRow = document.createElement('button');
+                clearRow.type = 'button';
+                clearRow.className = 'block w-full px-4 py-2.5 text-left text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700';
+                clearRow.textContent = '— Tidak terhubung (teks bebas) —';
+                clearRow.addEventListener('mousedown', function (event) { event.preventDefault(); });
+                clearRow.addEventListener('click', function () {
+                    clearSelection(false);
+                    hide();
+                });
+                dropdown.appendChild(clearRow);
+
+                if (!shown.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'px-4 py-3 text-sm text-gray-500 dark:text-gray-400';
+                    empty.textContent = q
+                        ? 'Tidak ada data yang cocok dengan "' + String(query).trim() + '".'
+                        : config.emptyText;
+                    dropdown.appendChild(empty);
+                } else {
+                    shown.forEach(function (item) {
+                        const secondary = config.subText ? config.subText(item) : '';
+                        const row = makeRow(config.primaryText(item), secondary, function () {
+                            selectItem(item, true);
+                        });
+                        row.setAttribute('data-combo-option', '1');
+                        dropdown.appendChild(row);
+                    });
+                }
+
+                if (filtered.length > MAX_RESULTS) {
+                    const more = document.createElement('div');
+                    more.className = 'px-4 py-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/40';
+                    more.textContent = 'Masih ada ' + (filtered.length - MAX_RESULTS) + ' data lain. Ketik untuk mempersempit pencarian.';
+                    dropdown.appendChild(more);
+                }
+
+                if (q) {
+                    const manual = document.createElement('button');
+                    manual.type = 'button';
+                    manual.className = 'block w-full px-4 py-2.5 text-left text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 border-t border-gray-200 dark:border-gray-700';
+                    manual.textContent = 'Pakai teks bebas: "' + String(query).trim() + '"';
+                    manual.addEventListener('mousedown', function (event) { event.preventDefault(); });
+                    manual.addEventListener('click', function () {
+                        hidden.value = '';
+                        selectedLabel = String(query).trim();
+                        search.value = selectedLabel;
+                        applyAutoName(selectedLabel);
+                        syncClear();
+                        hide();
+                    });
+                    dropdown.appendChild(manual);
+                }
+
+                dropdown.classList.remove('hidden');
+            }
+
+            search.addEventListener('focus', function () {
+                if (hidden.value && search.value === selectedLabel) {
+                    search.select();
+                    render('');
+                } else {
+                    render(search.value.trim());
                 }
             });
+
+            search.addEventListener('input', function () {
+                if (hidden.value && search.value !== selectedLabel) {
+                    hidden.value = '';
+                    selectedLabel = '';
+                }
+                const query = search.value.trim();
+                if (!hidden.value) {
+                    if (query) {
+                        if (namaInput && (!namaInput.value.trim() || namaInput.value === lastAutoName)) {
+                            namaInput.value = query;
+                            lastAutoName = query;
+                        }
+                    } else if (namaInput && namaInput.value === lastAutoName) {
+                        namaInput.value = '';
+                        lastAutoName = '';
+                    }
+                }
+                syncClear();
+                render(query);
+            });
+
+            search.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    hide();
+                    return;
+                }
+                if (event.key === 'Enter' && !dropdown.classList.contains('hidden')) {
+                    const first = dropdown.querySelector('[data-combo-option]');
+                    if (first) {
+                        event.preventDefault();
+                        first.click();
+                    }
+                }
+            });
+
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function () {
+                    clearSelection(true);
+                    hide();
+                });
+            }
+
+            document.addEventListener('click', function (event) {
+                if (!root.contains(event.target)) hide();
+            });
+
+            syncClear();
+            return { root: root, search: search, hidden: hidden };
         }
-        bindRelation(odpSelect);
-        bindRelation(pelangganSelect);
+
+        initCombo('odp', odpChoices, {
+            optionText: function (item) { return item.nama_odp || ''; },
+            primaryText: function (item) { return item.nama_odp || '(Tanpa nama)'; },
+            subText: function () { return ''; },
+            nameOf: function (item) { return item.nama_odp || ''; },
+            searchText: function (item) { return item.nama_odp || ''; },
+            emptyText: 'Belum ada Data ODP. Ketik nama ODP untuk memakai teks bebas.'
+        });
+
+        initCombo('pelanggan', pelangganChoices, {
+            optionText: pelangganOptionText,
+            primaryText: function (item) { return item.nama_pelanggan || '(Tanpa nama)'; },
+            subText: function (item) {
+                return [
+                    item.no_jaringan || '',
+                    item.status && item.status !== 'Active' ? item.status : ''
+                ].filter(Boolean).join(' · ');
+            },
+            nameOf: function (item) { return item.nama_pelanggan || ''; },
+            searchText: function (item) {
+                return [item.nama_pelanggan, item.no_jaringan, item.status].filter(Boolean).join(' ');
+            },
+            emptyText: 'Belum ada Data Customer.'
+        });
     })();
 </script>

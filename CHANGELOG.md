@@ -11,6 +11,7 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Node bisa dihubungkan ke Data ODP dan Data Customer yang sudah ada, atau memakai nama teks bebas. Jika nama dikosongkan, nama otomatis mengikuti data yang dipilih.
 - Diagram mendukung pencarian, filter tipe, buka/ringkas cabang, zoom, geser kanvas, layar penuh, serta panel detail node berisi posisi topologi, relasi data, detail teknis, tombol edit, tambah anak, dan hapus beserta cabangnya.
 - Warna garis koneksi dan label port mengikuti urutan warna optik standar (biru, oranye, hijau, dan seterusnya).
+- Kolom Data ODP dan Data Customer di form node bisa diketik untuk mencari pilihan. Data ODP juga bisa diketik manual sebagai teks bebas lewat Nama Node, sedangkan Data Customer bisa dicari berdasarkan nama atau nomor jaringan.
 
 ### Data Core Project
 
