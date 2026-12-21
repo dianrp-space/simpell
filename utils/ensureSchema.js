@@ -214,6 +214,14 @@ async function ensureSchema(sequelize) {
     if (sectorTables.length) {
         await sequelize.query('ALTER TABLE data_core_sectors MODIFY COLUMN nama_sector VARCHAR(255) NOT NULL');
     }
+
+    // Modul Data Spliter lama berbasis tabel baris per port sudah diganti total
+    // dengan topologi node (spliter_nodes). Hapus tabel lama beserta datanya.
+    try {
+        await sequelize.query('DROP TABLE IF EXISTS data_spliter');
+    } catch (error) {
+        console.warn('Gagal menghapus tabel data_spliter lama:', error.message);
+    }
 }
 
 module.exports = ensureSchema;

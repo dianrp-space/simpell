@@ -109,7 +109,6 @@ try {
     const pmMsFoRoutes = require('./routes/pm-ms-fo');
     const importQcPsbIfEmpty = require('./utils/importQcPsb');
     const importMsFoIfEmpty = require('./utils/importMsFo');
-    const importSpliterIfEmpty = require('./utils/importSpliter');
     const dataSpliterRoutes = require('./routes/data-spliter');
 
     const app = express();
@@ -320,8 +319,6 @@ try {
             if (msFoImport.msFo || msFoImport.pending || msFoImport.pm) {
                 console.log(`Imported DATA MS FO KEPRI ${msFoImport.msFo}, PENDINGAN MS FO KEPRI ${msFoImport.pending}, DATA PM MS FO KEPRI ${msFoImport.pm}`);
             }
-            const spliterImport = await importSpliterIfEmpty();
-            if (spliterImport) console.log(`Imported DATA SPLITTER ${spliterImport}`);
             await backfillAdminNotifications();
             const { fillEmptyCustomerBandwidth } = require('./utils/syncBandwidth');
             const filledBandwidth = await fillEmptyCustomerBandwidth();

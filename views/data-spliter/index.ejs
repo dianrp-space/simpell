@@ -1,0 +1,133 @@
+<link rel="stylesheet" href="/css/spliter-diagram.css">
+<%
+    const typeColor = {
+        OLT: '#2563eb',
+        ODC: '#7c3aed',
+        ODP: '#059669',
+        SPLITTER: '#d97706',
+        PELANGGAN: '#0284c7',
+        LAINNYA: '#64748b'
+    };
+    const statCards = [
+        { key: 'TOTAL', label: 'Total Node', value: stats.total, color: '#334155' },
+        { key: 'OLT', label: 'OLT', value: stats.byType.OLT || 0, color: typeColor.OLT },
+        { key: 'ODC', label: 'ODC', value: stats.byType.ODC || 0, color: typeColor.ODC },
+        { key: 'ODP', label: 'ODP', value: stats.byType.ODP || 0, color: typeColor.ODP },
+        { key: 'SPLITTER', label: 'Splitter', value: stats.byType.SPLITTER || 0, color: typeColor.SPLITTER },
+        { key: 'PELANGGAN', label: 'Pelanggan', value: stats.byType.PELANGGAN || 0, color: typeColor.PELANGGAN },
+        { key: 'LAINNYA', label: 'Lainnya', value: stats.byType.LAINNYA || 0, color: typeColor.LAINNYA }
+    ];
+%>
+<div class="space-y-5">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white"><%= heading %></h1>
+            <p class="text-gray-500 dark:text-gray-400"><%= subtitle %></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <% if (isEditor) { %>
+                <a href="/data-spliter/create"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium rounded-lg shadow-lg shadow-blue-500/25 transition-all transform hover:scale-[1.02]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah Node
+                </a>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
+        <% statCards.forEach(function (card) { %>
+            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                    <span class="inline-block w-2 h-2 rounded-full" style="background:<%= card.color %>"></span>
+                    <%= card.label %>
+                </p>
+                <p class="mt-1 text-xl font-bold text-gray-900 dark:text-white"><%= card.value %></p>
+            </div>
+        <% }); %>
+    </div>
+
+    <div id="spliterShell" class="spliter-shell bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+        <div class="spliter-toolbar">
+            <div class="spliter-search-wrap">
+                <svg class="spliter-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <input type="text" id="spliterSearch" class="spliter-search-input" autocomplete="off"
+                    placeholder="Cari nama node, tipe, lokasi, OLT, relasi...">
+            </div>
+            <select id="spliterTypeFilter" class="spliter-select" aria-label="Filter tipe node">
+                <option value="">Semua Tipe</option>
+                <% tipeList.forEach(function (tipe) { %>
+                    <option value="<%= tipe %>"><%= tipeLabel[tipe] || tipe %> (<%= stats.byType[tipe] || 0 %>)</option>
+                <% }); %>
+            </select>
+            <div class="spliter-toolbar-actions">
+                <button type="button" id="spliterExpandAll" class="spliter-tool-btn" title="Tampilkan semua cabang">Buka Semua</button>
+                <button type="button" id="spliterCollapseAll" class="spliter-tool-btn" title="Ringkas semua cabang">Ringkas</button>
+                <button type="button" id="spliterFullscreenBtn" class="spliter-tool-btn" title="Layar penuh">Layar Penuh</button>
+            </div>
+        </div>
+        <div class="spliter-info-row">
+            <span id="spliterSearchCount" class="spliter-count"></span>
+            <span class="spliter-hint">Klik node untuk melihat detail · tarik area kosong untuk menggeser · Ctrl + scroll untuk zoom</span>
+        </div>
+
+        <div id="spliterViewport" class="spliter-viewport">
+            <% if (!nodes.length) { %>
+                <div class="spliter-empty">
+                    <div class="spliter-empty-icon">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h6v5H4V6zm10 0h6v5h-6V6zm-5 9h6v5H9v-5zm3-4v4M7 11v2h10v-2"></path>
+                        </svg>
+                    </div>
+                    <h3>Belum ada node topologi</h3>
+                    <p>Mulai dari OLT atau node root, lalu tambahkan ODC/Splitter, ODP induk, ODP anak, sampai pelanggan. Setiap node bisa memakai relasi data existing atau nama teks bebas.</p>
+                    <% if (isEditor) { %>
+                        <a href="/data-spliter/create"
+                            class="inline-flex items-center justify-center gap-2 mt-4 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Tambah Node Pertama
+                        </a>
+                    <% } %>
+                </div>
+            <% } else { %>
+                <div id="spliterStage" class="spliter-stage">
+                    <svg id="spliterEdges" class="spliter-svg" aria-hidden="true"></svg>
+                    <div id="spliterEdgeLabels" class="spliter-layer"></div>
+                    <div id="spliterNodes" class="spliter-layer"></div>
+                </div>
+                <div class="spliter-zoom-controls" aria-label="Kontrol zoom">
+                    <button type="button" id="spliterZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+                    <span id="spliterZoomLabel">100%</span>
+                    <button type="button" id="spliterZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+                    <button type="button" id="spliterZoomFit" class="spliter-zoom-fit" title="Sesuaikan ke layar">Fit</button>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="spliter-footer">
+            <div class="spliter-legend">
+                <span class="spliter-legend-title">Warna port:</span>
+                <% fiberColors.forEach(function (color, index) { %>
+                    <span class="spliter-legend-item" title="Port <%= index + 1 %> · <%= color.label %>">
+                        <span class="spliter-legend-dot" style="background:<%= color.hex %>"></span>
+                        <span><%= index + 1 %> <%= color.label %></span>
+                    </span>
+                <% }); %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="spliterDrawerBackdrop" class="spliter-drawer-backdrop"></div>
+<aside id="spliterDrawer" class="spliter-drawer" aria-hidden="true" aria-label="Detail node">
+    <div id="spliterDrawerContent" class="spliter-drawer-content"></div>
+</aside>
+
+<script id="spliterData" type="application/json"><%- JSON.stringify(diagramData).replace(/</g, '\\u003c') %></script>
+<script src="/js/spliter-diagram.js"></script>

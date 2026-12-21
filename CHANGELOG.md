@@ -4,6 +4,14 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-12-21
 
+### Data Spliter
+
+- Modul Data Spliter diganti total menjadi diagram pohon (org chart) dari OLT di atas, turun ke ODC/Splitter, ODP induk, ODP anak, sampai pelanggan. Tabel lama dan data spliter per port dihapus.
+- Setiap node bisa punya induk bebas tanpa batas kedalaman, dengan tipe OLT, ODC, ODP, Splitter, Pelanggan, atau Lainnya. Nomor port pada induk dan kapasitas port splitter divalidasi agar tidak bentrok atau melebihi kapasitas.
+- Node bisa dihubungkan ke Data ODP dan Data Customer yang sudah ada, atau memakai nama teks bebas. Jika nama dikosongkan, nama otomatis mengikuti data yang dipilih.
+- Diagram mendukung pencarian, filter tipe, buka/ringkas cabang, zoom, geser kanvas, layar penuh, serta panel detail node berisi posisi topologi, relasi data, detail teknis, tombol edit, tambah anak, dan hapus beserta cabangnya.
+- Warna garis koneksi dan label port mengikuti urutan warna optik standar (biru, oranye, hijau, dan seterusnya).
+
 ### Aset Kantor
 
 - Menambahkan modul Aset Kantor di grup menu Manajemen dengan satu jenis pencatatan aset untuk semua barang kantor tanpa wajib nomor seri/register pusat. Kode aset dibuat otomatis dengan format `AK-0001`.

@@ -1,319 +1,427 @@
 const express = require('express');
 const router = express.Router();
-const ExcelJS = require('exceljs');
-const sequelize = require('../config/database');
-const { DataSpliter } = require('../models');
+const { Op } = require('sequelize');
+const { SpliterNode, DataOdp, Pelanggan } = require('../models');
 const { isEditor } = require('../middleware/auth');
-const { paginate } = require('../utils/paginate');
 const logActivity = require('../utils/activityLogger');
 const { cleanText, cleanNumber } = require('../utils/sheetValue');
-const { readList, buildWhere, columnMeta, listHref } = require('../utils/listState');
-const { FIBER_COLORS, colorByPort, findFiberColor, fiberMap, portColorMap } = require('../utils/fiberColors');
+const { FIBER_COLORS } = require('../utils/fiberColors');
 
 const BASE = '/data-spliter';
-const COLUMNS = [
-    { key: 'lokasi', label: 'Lokasi' },
-    { key: 'kartu', label: 'Kartu' },
-    { key: 'olt', label: 'OLT' },
-    { key: 'tray', label: 'Tray' },
-    { key: 'core', label: 'Core' },
-    { key: 'no_spliter', label: 'No Spliter' },
-    { key: 'port', label: 'Port' },
-    { key: 'warna', label: 'Warna' },
-    { key: 'deskripsi', label: 'Description' },
-    { key: 'destination', label: 'Destination' },
-    { key: 'template', label: 'Template' },
-    { key: 'keterangan', label: 'Ket.' }
-];
-const SEARCH_FIELDS = ['lokasi', 'kartu', 'olt', 'tray', 'core', 'no_spliter', 'deskripsi', 'destination', 'template', 'keterangan', 'warna'];
-const LIST_OPTIONS = {
-    statusField: 'lokasi',
-    sort: 'urutan',
-    dir: 'asc',
-    sequelize,
-    searchFields: SEARCH_FIELDS,
-    numericFields: ['port']
+const TIPE_LIST = ['OLT', 'ODC', 'ODP', 'SPLITTER', 'PELANGGAN', 'LAINNYA'];
+const TIPE_LABEL = {
+    OLT: 'OLT',
+    ODC: 'ODC',
+    ODP: 'ODP',
+    SPLITTER: 'Splitter',
+    PELANGGAN: 'Pelanggan',
+    LAINNYA: 'Lainnya'
 };
 
+function positiveInt(value) {
+    const number = cleanNumber(value);
+    return number && number > 0 ? number : null;
+}
+
 function payloadFrom(body) {
-    const port = cleanNumber(body.port);
-    const picked = FIBER_COLORS.some((color) => color.key === body.warna) ? body.warna : null;
-    const warna = body.warna === 'none' ? null : (picked || (port ? colorByPort(port) : null));
+    const tipe = TIPE_LIST.includes(body.tipe) ? body.tipe : 'ODP';
+    const parentId = positiveInt(body.parent_id);
+    const parentPort = positiveInt(body.parent_port);
+    const rasio = cleanText(body.rasio, 50);
+    let jumlahPort = positiveInt(body.jumlah_port);
+    if (!jumlahPort && rasio) {
+        const match = String(rasio).match(/1\s*[:/]\s*(\d+)/);
+        if (match) {
+            const parsed = Number(match[1]);
+            if (Number.isInteger(parsed) && parsed > 0) jumlahPort = parsed;
+        }
+    }
     return {
+        nama: cleanText(body.nama, 255),
+        tipe,
+        parent_id: parentId,
+        parent_port: parentId ? parentPort : null,
+        jumlah_port: jumlahPort,
+        rasio,
         lokasi: cleanText(body.lokasi, 150),
-        kartu: cleanText(body.kartu, 150),
         olt: cleanText(body.olt, 255),
+        kartu: cleanText(body.kartu, 150),
         tray: cleanText(body.tray, 150),
         core: cleanText(body.core, 150),
-        no_spliter: cleanText(body.no_spliter, 255),
-        port: port && port > 0 && port < 100 ? port : null,
-        warna: warna || null,
+        odp_id: positiveInt(body.odp_id),
+        pelanggan_id: positiveInt(body.pelanggan_id),
         deskripsi: cleanText(body.deskripsi),
         destination: cleanText(body.destination),
         template: cleanText(body.template, 255),
-        keterangan: cleanText(body.keterangan)
+        keterangan: cleanText(body.keterangan),
+        urutan: cleanNumber(body.urutan) || 0
     };
-}
-
-function isEmpty(payload) {
-    return !payload.olt && !payload.tray && !payload.core && !payload.no_spliter
-        && !payload.port && !payload.deskripsi && !payload.destination
-        && !payload.template && !payload.keterangan;
-}
-
-async function choiceLists() {
-    const rows = await DataSpliter.findAll({
-        attributes: ['lokasi', 'kartu', 'olt', 'no_spliter'],
-        raw: true
-    });
-    const unique = (key) => [...new Set(rows.map((row) => row[key]).filter(Boolean))]
-        .sort((a, b) => String(a).localeCompare(String(b), 'id'));
-    return {
-        lokasi: unique('lokasi'),
-        kartu: unique('kartu'),
-        olt: unique('olt'),
-        no_spliter: unique('no_spliter')
-    };
-}
-
-function fieldsFor(lists) {
-    const text = (name, label, extra = {}) => ({ name, label, type: 'text', ...extra });
-    return [
-        text('lokasi', 'Lokasi', { required: true, list: 'lokasi', placeholder: 'Contoh: SPLITER ODC KALIBAN' }),
-        text('kartu', 'Kartu', { list: 'kartu', placeholder: 'Contoh: BTMGPNGA01 CARD 1' }),
-        text('olt', 'OLT', { list: 'olt', placeholder: 'Contoh: BTMGPNGA01 OLT 1/3/7' }),
-        text('tray', 'Tray', { placeholder: 'Contoh: TRAY 2' }),
-        text('core', 'Core', { placeholder: 'Contoh: T2 C 7' }),
-        text('no_spliter', 'No Spliter', { list: 'no_spliter', placeholder: 'Contoh: SPLITER 1:8' }),
-        { name: 'port', label: 'Port', type: 'number', placeholder: '1–12, mengikuti warna optik' },
-        {
-            name: 'warna',
-            label: 'Warna optik',
-            type: 'fiber',
-            wide: true,
-            options: FIBER_COLORS,
-            byPort: portColorMap()
-        },
-        text('deskripsi', 'Description', { wide: true, placeholder: 'Tujuan atau pemakaian port' }),
-        text('destination', 'Destination', { wide: true, placeholder: 'Contoh: TRAY 8 T1 C10' }),
-        text('template', 'Template', { placeholder: 'Contoh: [1]_SP 1:8 [1]_OLT 4/2' }),
-        { name: 'keterangan', label: 'Ket.', type: 'textarea', wide: true }
-    ];
-}
-
-async function blockCounts(where) {
-    const rows = await DataSpliter.findAll({
-        where,
-        attributes: ['lokasi', 'warna'],
-        raw: true
-    });
-    const lokasi = new Set(rows.map((row) => row.lokasi).filter(Boolean));
-    return [
-        { label: 'Total baris', value: rows.length, tone: 'blue' },
-        { label: 'Port berwarna', value: rows.filter((row) => row.warna).length, tone: 'green' },
-        { label: 'Tanpa warna', value: rows.filter((row) => !row.warna).length, tone: 'gray' },
-        { label: 'Lokasi', value: lokasi.size, tone: 'yellow' }
-    ];
 }
 
 function labelOf(row) {
-    const color = findFiberColor(row.warna);
-    const port = row.port ? ` port ${row.port}${color ? ' ' + color.label : ''}` : '';
-    return `${row.lokasi || 'Spliter'}${row.olt ? ' · ' + row.olt : ''}${port}`;
+    const port = row.parent_port ? ` · port ${row.parent_port}` : '';
+    return `${row.nama || 'Node'} (${row.tipe || '-'})${port}`;
 }
 
-router.get('/export', async (req, res) => {
-    try {
-        const lists = await choiceLists();
-        const state = readList(req.query, COLUMNS, { ...LIST_OPTIONS, statuses: lists.lokasi });
-        const data = await DataSpliter.findAll({
-            where: buildWhere(state, LIST_OPTIONS),
-            order: [['urutan', 'ASC'], ['id', 'ASC']]
-        });
-        const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet('DATA SPLITTER');
-        const headers = COLUMNS.map((column) => column.label);
-        headers.forEach((header, index) => {
-            const cell = sheet.getCell(1, index + 1);
-            cell.value = header;
-            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
-        });
-        data.forEach((row, index) => {
-            const color = findFiberColor(row.warna);
-            const values = COLUMNS.map((column) => {
-                if (column.key === 'warna') return color ? color.label : '';
-                return row[column.key] == null ? '' : row[column.key];
-            });
-            values.forEach((value, column) => {
-                const cell = sheet.getCell(index + 2, column + 1);
-                cell.value = value;
-                if (color && (COLUMNS[column].key === 'port' || COLUMNS[column].key === 'warna')) {
-                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + color.hex.slice(1) } };
-                    cell.font = { bold: true, color: { argb: color.ink === '#FFFFFF' ? 'FFFFFFFF' : 'FF1F2937' } };
-                }
-            });
-        });
-        [22, 22, 28, 16, 14, 24, 10, 14, 36, 28, 28, 28].forEach((width, index) => {
-            sheet.getColumn(index + 1).width = width;
-        });
-        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', 'attachment; filename=DATA_SPLITER_KEPRI.xlsx');
-        await workbook.xlsx.write(res);
-        res.end();
-    } catch (error) {
-        console.error('Export Data Spliter Error:', error);
-        req.flash('error_msg', 'Gagal export data');
-        res.redirect(BASE);
+function descendantIdsFromRows(rows, rootId) {
+    const childrenByParent = new Map();
+    rows.forEach((row) => {
+        if (!row.parent_id) return;
+        const parentId = Number(row.parent_id);
+        if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
+        childrenByParent.get(parentId).push(Number(row.id));
+    });
+    const result = new Set();
+    const stack = [...(childrenByParent.get(Number(rootId)) || [])];
+    while (stack.length) {
+        const id = stack.pop();
+        if (result.has(id)) continue;
+        result.add(id);
+        stack.push(...(childrenByParent.get(id) || []));
     }
-});
+    return result;
+}
+
+async function getDescendantIds(rootId) {
+    const rows = await SpliterNode.findAll({
+        attributes: ['id', 'parent_id'],
+        raw: true
+    });
+    return descendantIdsFromRows(rows, rootId);
+}
+
+function buildPaths(rows) {
+    const byId = new Map(rows.map((row) => [Number(row.id), row]));
+    const cache = new Map();
+    function pathFor(row, seen) {
+        const id = Number(row.id);
+        if (cache.has(id)) return cache.get(id);
+        const guard = seen || new Set();
+        if (guard.has(id)) return row.nama;
+        guard.add(id);
+        const parent = row.parent_id ? byId.get(Number(row.parent_id)) : null;
+        const label = `${row.nama} (${row.tipe})`;
+        const result = parent ? `${pathFor(parent, guard)} › ${label}` : label;
+        cache.set(id, result);
+        return result;
+    }
+    return rows.map((row) => ({ ...row, path: pathFor(row) }));
+}
+
+async function formOptions(excludeId = null) {
+    const [nodeRows, odpRows, pelangganRows] = await Promise.all([
+        SpliterNode.findAll({
+            attributes: ['id', 'nama', 'tipe', 'parent_id', 'parent_port', 'jumlah_port'],
+            order: [['urutan', 'ASC'], ['id', 'ASC']],
+            raw: true
+        }),
+        DataOdp.findAll({
+            attributes: ['id', 'nama_odp'],
+            order: [['nama_odp', 'ASC']],
+            raw: true
+        }),
+        Pelanggan.findAll({
+            attributes: ['id', 'nama_pelanggan', 'no_jaringan', 'status'],
+            order: [['nama_pelanggan', 'ASC']],
+            raw: true
+        })
+    ]);
+
+    let excluded = new Set();
+    if (excludeId) {
+        excluded = descendantIdsFromRows(nodeRows, excludeId);
+        excluded.add(Number(excludeId));
+    }
+    const parentOptions = buildPaths(nodeRows.filter((row) => !excluded.has(Number(row.id))))
+        .sort((a, b) => String(a.path).localeCompare(String(b.path), 'id'));
+
+    return {
+        parentOptions,
+        odpOptions: odpRows,
+        pelangganOptions: pelangganRows
+    };
+}
+
+async function validateAndPrepare(payload, currentId = null) {
+    if (!payload.nama && payload.odp_id) {
+        const odp = await DataOdp.findByPk(payload.odp_id);
+        if (odp) payload.nama = cleanText(odp.nama_odp, 255);
+    }
+    if (!payload.nama && payload.pelanggan_id) {
+        const pelanggan = await Pelanggan.findByPk(payload.pelanggan_id);
+        if (pelanggan) payload.nama = cleanText(pelanggan.nama_pelanggan, 255);
+    }
+    if (!payload.nama) return 'Nama node wajib diisi';
+
+    if (payload.odp_id) {
+        const odp = await DataOdp.findByPk(payload.odp_id);
+        if (!odp) return 'Data ODP yang dipilih tidak ditemukan';
+    }
+    if (payload.pelanggan_id) {
+        const pelanggan = await Pelanggan.findByPk(payload.pelanggan_id);
+        if (!pelanggan) return 'Data pelanggan yang dipilih tidak ditemukan';
+    }
+
+    if (currentId && payload.jumlah_port) {
+        const overCapacity = await SpliterNode.findOne({
+            where: {
+                parent_id: currentId,
+                parent_port: { [Op.gt]: payload.jumlah_port }
+            }
+        });
+        if (overCapacity) {
+            return `Kapasitas port ${payload.jumlah_port} lebih kecil dari port yang sudah dipakai anak (${overCapacity.nama})`;
+        }
+    }
+
+    if (!payload.parent_id) {
+        payload.parent_port = null;
+        return null;
+    }
+
+    if (currentId && Number(payload.parent_id) === Number(currentId)) {
+        return 'Node tidak bisa menjadi induk dirinya sendiri';
+    }
+    const parent = await SpliterNode.findByPk(payload.parent_id);
+    if (!parent) return 'Node induk tidak ditemukan';
+
+    if (currentId) {
+        const descendants = await getDescendantIds(currentId);
+        if (descendants.has(Number(payload.parent_id))) {
+            return 'Node induk tidak boleh berada di bawah node ini (siklus)';
+        }
+    }
+
+    if (payload.parent_port) {
+        if (parent.jumlah_port && payload.parent_port > parent.jumlah_port) {
+            return `Port induk melebihi kapasitas ${parent.nama} (${parent.jumlah_port} port)`;
+        }
+        const where = { parent_id: parent.id, parent_port: payload.parent_port };
+        if (currentId) where.id = { [Op.ne]: currentId };
+        const duplicate = await SpliterNode.findOne({ where });
+        if (duplicate) {
+            return `Port ${payload.parent_port} pada induk ${parent.nama} sudah dipakai oleh ${duplicate.nama}`;
+        }
+    }
+    return null;
+}
+
+function suggestedChildType(parentTipe) {
+    if (parentTipe === 'OLT') return 'ODC';
+    if (parentTipe === 'ODC' || parentTipe === 'SPLITTER') return 'ODP';
+    if (parentTipe === 'ODP') return 'PELANGGAN';
+    return 'LAINNYA';
+}
 
 router.get('/', async (req, res) => {
     try {
-        const lists = await choiceLists();
-        const options = { ...LIST_OPTIONS, statuses: lists.lokasi };
-        const state = readList(req.query, COLUMNS, options);
-        const { rows, pagination } = await paginate(DataSpliter, req, {
-            where: buildWhere(state, options),
-            order: [[state.sortKey, state.dir], ['id', 'ASC']]
+        const [rows, odpRows, pelangganRows] = await Promise.all([
+            SpliterNode.findAll({ order: [['urutan', 'ASC'], ['id', 'ASC']] }),
+            DataOdp.findAll({ attributes: ['id', 'nama_odp'], raw: true }),
+            Pelanggan.findAll({ attributes: ['id', 'nama_pelanggan', 'no_jaringan'], raw: true })
+        ]);
+        const odpMap = new Map(odpRows.map((row) => [Number(row.id), row]));
+        const pelangganMap = new Map(pelangganRows.map((row) => [Number(row.id), row]));
+        const stats = { total: rows.length, roots: 0, byType: {} };
+        TIPE_LIST.forEach((tipe) => { stats.byType[tipe] = 0; });
+        rows.forEach((row) => {
+            stats.byType[row.tipe] = (stats.byType[row.tipe] || 0) + 1;
+            if (!row.parent_id) stats.roots += 1;
         });
-        res.render('sheet/index', {
+
+        const nodes = rows.map((row) => {
+            const odp = row.odp_id ? odpMap.get(Number(row.odp_id)) : null;
+            const pelanggan = row.pelanggan_id ? pelangganMap.get(Number(row.pelanggan_id)) : null;
+            return {
+                id: row.id,
+                nama: row.nama,
+                tipe: row.tipe,
+                parent_id: row.parent_id,
+                parent_port: row.parent_port,
+                jumlah_port: row.jumlah_port,
+                rasio: row.rasio,
+                lokasi: row.lokasi,
+                olt: row.olt,
+                kartu: row.kartu,
+                tray: row.tray,
+                core: row.core,
+                odp_id: row.odp_id,
+                pelanggan_id: row.pelanggan_id,
+                deskripsi: row.deskripsi,
+                destination: row.destination,
+                template: row.template,
+                keterangan: row.keterangan,
+                urutan: row.urutan,
+                odp: odp ? { id: odp.id, nama_odp: odp.nama_odp } : null,
+                pelanggan: pelanggan ? {
+                    id: pelanggan.id,
+                    nama_pelanggan: pelanggan.nama_pelanggan,
+                    no_jaringan: pelanggan.no_jaringan
+                } : null
+            };
+        });
+        const focusId = positiveInt(req.query.focus);
+
+        res.render('data-spliter/index', {
             title: 'Data Spliter - SIMPELL',
-            heading: 'Data Spliter',
-            subtitle: 'Port splitter fiber optik per lokasi. Warna port mengikuti urutan inti optik, dari biru sampai aqua.',
-            base: BASE,
-            data: rows,
-            pagination,
-            search: state.search,
-            status: state.status,
-            statuses: state.statuses,
-            filterLabel: 'Semua Lokasi',
-            filters: state.filters,
-            sort: state.sorting ? state.sortKey : '',
-            dir: state.sorting ? state.dir.toLowerCase() : '',
-            exportHref: listHref(BASE + '/export', state),
-            columns: columnMeta(BASE, state, COLUMNS),
-            stats: await blockCounts(buildWhere(state, { ...options, withStatus: false })),
-            searchPlaceholder: 'Cari lokasi, OLT, tray, core, splitter, description...',
-            fiberMap: fiberMap(),
-            fiberLegend: FIBER_COLORS
+            heading: 'Topologi Data Spliter',
+            subtitle: 'Diagram pohon dari OLT, ODC/Splitter, ODP induk dan anak, sampai pelanggan',
+            nodes,
+            stats,
+            tipeList: TIPE_LIST,
+            tipeLabel: TIPE_LABEL,
+            fiberColors: FIBER_COLORS,
+            focusId,
+            diagramData: {
+                nodes,
+                fiberColors: FIBER_COLORS,
+                canEdit: Boolean(res.locals.isEditor),
+                focusId
+            }
         });
     } catch (error) {
-        console.error('Data Spliter List Error:', error);
-        req.flash('error_msg', 'Gagal memuat data spliter');
+        console.error('Data Spliter Diagram Error:', error);
+        req.flash('error_msg', 'Gagal memuat topologi data spliter');
         res.redirect('/dashboard');
     }
 });
 
 router.get('/create', isEditor, async (req, res) => {
-    const lists = await choiceLists();
-    res.render('sheet/form', {
-        title: 'Tambah Data Spliter - SIMPELL',
-        heading: 'Tambah Data Spliter',
-        base: BASE,
-        data: null,
-        fields: fieldsFor(lists),
-        lists
-    });
+    try {
+        const options = await formOptions();
+        let prefill = null;
+        const parentId = positiveInt(req.query.parent_id);
+        if (parentId) {
+            const parent = await SpliterNode.findByPk(parentId);
+            if (parent) {
+                const tipe = TIPE_LIST.includes(req.query.tipe)
+                    ? req.query.tipe
+                    : suggestedChildType(parent.tipe);
+                const siblings = await SpliterNode.findAll({
+                    where: { parent_id: parent.id },
+                    attributes: ['parent_port'],
+                    raw: true
+                });
+                const usedPorts = new Set(siblings.map((row) => Number(row.parent_port)).filter(Boolean));
+                let nextPort = 1;
+                while (usedPorts.has(nextPort)) nextPort += 1;
+                const portAvailable = !parent.jumlah_port || nextPort <= parent.jumlah_port;
+                prefill = {
+                    parent_id: parent.id,
+                    tipe,
+                    parent_port: portAvailable ? nextPort : null
+                };
+            }
+        }
+        res.render('data-spliter/form', {
+            title: 'Tambah Node Spliter - SIMPELL',
+            heading: 'Tambah Node Spliter',
+            subtitle: 'Tambahkan node topologi baru dan atur posisinya di diagram',
+            base: BASE,
+            data: null,
+            prefill,
+            options,
+            tipeList: TIPE_LIST,
+            tipeLabel: TIPE_LABEL,
+            fiberColors: FIBER_COLORS
+        });
+    } catch (error) {
+        console.error('Form Create Spliter Error:', error);
+        req.flash('error_msg', 'Gagal membuka form tambah node');
+        res.redirect(BASE);
+    }
 });
 
 router.post('/', isEditor, async (req, res) => {
     try {
         const payload = payloadFrom(req.body);
-        if (!payload.lokasi) {
-            req.flash('error_msg', 'Lokasi wajib diisi');
-            return res.redirect(BASE + '/create');
+        const error = await validateAndPrepare(payload, null);
+        if (error) {
+            req.flash('error_msg', error);
+            const back = payload.parent_id ? `${BASE}/create?parent_id=${payload.parent_id}` : `${BASE}/create`;
+            return res.redirect(back);
         }
-        if (isEmpty(payload)) {
-            req.flash('error_msg', 'Isi minimal OLT, tray, core, splitter, atau description');
-            return res.redirect(BASE + '/create');
-        }
-        const max = await DataSpliter.max('urutan');
-        payload.urutan = (Number(max) || 0) + 1;
-        const created = await DataSpliter.create(payload);
-        await logActivity(req, 'CREATE', `Menambah data spliter: ${labelOf(created)}`, 'data_spliter', created.id);
-        req.flash('success_msg', 'Data spliter berhasil ditambahkan');
-        res.redirect(BASE);
+        const created = await SpliterNode.create(payload);
+        await logActivity(req, 'CREATE', `Menambah node spliter: ${labelOf(created)}`, 'data_spliter', created.id);
+        req.flash('success_msg', 'Node spliter berhasil ditambahkan');
+        res.redirect(`${BASE}/?focus=${created.id}`);
     } catch (error) {
-        console.error('Create Data Spliter Error:', error);
-        req.flash('error_msg', 'Gagal menambahkan data: ' + error.message);
+        console.error('Create Spliter Node Error:', error);
+        req.flash('error_msg', 'Gagal menambahkan node: ' + error.message);
         res.redirect(BASE + '/create');
     }
 });
 
 router.get('/:id/edit', isEditor, async (req, res) => {
-    const data = await DataSpliter.findByPk(req.params.id);
-    if (!data) {
-        req.flash('error_msg', 'Data tidak ditemukan');
-        return res.redirect(BASE);
+    try {
+        const data = await SpliterNode.findByPk(req.params.id);
+        if (!data) {
+            req.flash('error_msg', 'Node tidak ditemukan');
+            return res.redirect(BASE);
+        }
+        const options = await formOptions(data.id);
+        res.render('data-spliter/form', {
+            title: 'Edit Node Spliter - SIMPELL',
+            heading: 'Edit Node Spliter',
+            subtitle: 'Perbarui data dan posisi node pada diagram topologi',
+            base: BASE,
+            data,
+            prefill: null,
+            options,
+            tipeList: TIPE_LIST,
+            tipeLabel: TIPE_LABEL,
+            fiberColors: FIBER_COLORS
+        });
+    } catch (error) {
+        console.error('Form Edit Spliter Error:', error);
+        req.flash('error_msg', 'Gagal membuka form edit node');
+        res.redirect(BASE);
     }
-    const lists = await choiceLists();
-    res.render('sheet/form', {
-        title: 'Edit Data Spliter - SIMPELL',
-        heading: 'Edit Data Spliter',
-        base: BASE,
-        data,
-        fields: fieldsFor(lists),
-        lists
-    });
-});
-
-router.get('/:id', async (req, res) => {
-    const data = await DataSpliter.findByPk(req.params.id);
-    if (!data) {
-        req.flash('error_msg', 'Data tidak ditemukan');
-        return res.redirect(BASE);
-    }
-    const lists = await choiceLists();
-    res.render('sheet/detail', {
-        title: 'Detail Data Spliter - SIMPELL',
-        heading: 'Detail Data Spliter',
-        base: BASE,
-        data,
-        fields: fieldsFor(lists),
-        fiberMap: fiberMap()
-    });
 });
 
 router.put('/:id', isEditor, async (req, res) => {
     try {
-        const data = await DataSpliter.findByPk(req.params.id);
+        const data = await SpliterNode.findByPk(req.params.id);
         if (!data) {
-            req.flash('error_msg', 'Data tidak ditemukan');
+            req.flash('error_msg', 'Node tidak ditemukan');
             return res.redirect(BASE);
         }
         const payload = payloadFrom(req.body);
-        if (!payload.lokasi) {
-            req.flash('error_msg', 'Lokasi wajib diisi');
-            return res.redirect(`${BASE}/${data.id}/edit`);
-        }
-        if (isEmpty(payload)) {
-            req.flash('error_msg', 'Isi minimal OLT, tray, core, splitter, atau description');
+        const error = await validateAndPrepare(payload, data.id);
+        if (error) {
+            req.flash('error_msg', error);
             return res.redirect(`${BASE}/${data.id}/edit`);
         }
         await data.update(payload);
-        await logActivity(req, 'UPDATE', `Mengubah data spliter: ${labelOf(data)}`, 'data_spliter', data.id);
-        req.flash('success_msg', 'Data spliter berhasil diperbarui');
-        res.redirect(BASE);
+        await logActivity(req, 'UPDATE', `Mengubah node spliter: ${labelOf(data)}`, 'data_spliter', data.id);
+        req.flash('success_msg', 'Node spliter berhasil diperbarui');
+        res.redirect(`${BASE}/?focus=${data.id}`);
     } catch (error) {
-        console.error('Update Data Spliter Error:', error);
-        req.flash('error_msg', 'Gagal memperbarui data: ' + error.message);
+        console.error('Update Spliter Node Error:', error);
+        req.flash('error_msg', 'Gagal memperbarui node: ' + error.message);
         res.redirect(`${BASE}/${req.params.id}/edit`);
     }
 });
 
 router.delete('/:id', isEditor, async (req, res) => {
     try {
-        const data = await DataSpliter.findByPk(req.params.id);
-        if (data) {
-            await logActivity(req, 'DELETE', `Menghapus data spliter: ${labelOf(data)}`, 'data_spliter', data.id);
-            await data.destroy();
+        const data = await SpliterNode.findByPk(req.params.id);
+        if (!data) {
+            req.flash('error_msg', 'Node tidak ditemukan');
+            return res.redirect(BASE);
         }
-        req.flash('success_msg', 'Data spliter berhasil dihapus');
+        const descendants = await getDescendantIds(data.id);
+        const ids = [Number(data.id), ...descendants];
+        await SpliterNode.destroy({ where: { id: { [Op.in]: ids } } });
+        const branchNote = descendants.size ? ` beserta ${descendants.size} cabang` : '';
+        await logActivity(req, 'DELETE', `Menghapus node spliter: ${labelOf(data)}${branchNote}`, 'data_spliter', data.id);
+        req.flash('success_msg', `Node spliter berhasil dihapus${branchNote}`);
+        res.redirect(BASE);
     } catch (error) {
-        req.flash('error_msg', 'Gagal menghapus data');
+        console.error('Delete Spliter Node Error:', error);
+        req.flash('error_msg', 'Gagal menghapus node: ' + error.message);
+        res.redirect(BASE);
     }
-    res.redirect(BASE);
 });
 
 module.exports = router;

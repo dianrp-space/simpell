@@ -15,6 +15,7 @@ const AsetFo = require('./AsetFo');
 const DataHh = require('./DataHh');
 const DataClosure = require('./DataClosure');
 const DataOdp = require('./DataOdp');
+const SpliterNode = require('./SpliterNode');
 
 const OtbCentral = require('./OtbCentral');
 const OtbPhd = require('./OtbPhd');
@@ -26,7 +27,6 @@ const QcPsb = require('./QcPsb');
 const MsFo = require('./MsFo');
 const PendingMsFo = require('./PendingMsFo');
 const PmMsFo = require('./PmMsFo');
-const DataSpliter = require('./DataSpliter');
 const RecordGgn = require('./RecordGgn');
 const { DataCore, DataCoreSector } = require('./DataCore');
 const Pelanggan = require('./Pelanggan');
@@ -161,6 +161,39 @@ AsetKantorPengecekan.belongsTo(AsetKantor, {
     as: 'aset'
 });
 
+// Topologi Data Spliter (node pohon OLT -> ODC/Splitter -> ODP -> Pelanggan)
+// Relasi opsional ke Data ODP dan Pelanggan; node juga bisa berupa teks bebas.
+SpliterNode.belongsTo(SpliterNode, {
+    foreignKey: 'parent_id',
+    as: 'parent',
+    constraints: false
+});
+SpliterNode.hasMany(SpliterNode, {
+    foreignKey: 'parent_id',
+    as: 'children',
+    constraints: false
+});
+SpliterNode.belongsTo(DataOdp, {
+    foreignKey: 'odp_id',
+    as: 'odp',
+    constraints: false
+});
+DataOdp.hasMany(SpliterNode, {
+    foreignKey: 'odp_id',
+    as: 'spliterNodes',
+    constraints: false
+});
+SpliterNode.belongsTo(Pelanggan, {
+    foreignKey: 'pelanggan_id',
+    as: 'pelanggan',
+    constraints: false
+});
+Pelanggan.hasMany(SpliterNode, {
+    foreignKey: 'pelanggan_id',
+    as: 'spliterNodes',
+    constraints: false
+});
+
 // Activity Log and Password Reset Associations
 User.hasMany(ActivityLog, { foreignKey: 'user_id', as: 'logs' });
 ActivityLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
@@ -227,6 +260,7 @@ module.exports = {
     DataHh,
     DataClosure,
     DataOdp,
+    SpliterNode,
 
     OtbCentral,
     OtbPhd,
@@ -238,7 +272,6 @@ module.exports = {
     MsFo,
     PendingMsFo,
     PmMsFo,
-    DataSpliter,
     RecordGgn,
     DataCore,
     DataCoreSector,

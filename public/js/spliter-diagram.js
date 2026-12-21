@@ -1,0 +1,768 @@
+(function () {
+    'use strict';
+
+    const dataEl = document.getElementById('spliterData');
+    if (!dataEl) return;
+
+    let diagram;
+    try {
+        diagram = JSON.parse(dataEl.textContent || '{}');
+    } catch (error) {
+        return;
+    }
+
+    const rawNodes = Array.isArray(diagram.nodes) ? diagram.nodes : [];
+    const fiberColors = Array.isArray(diagram.fiberColors) ? diagram.fiberColors : [];
+    const canEdit = Boolean(diagram.canEdit);
+    const initialFocusId = diagram.focusId ? Number(diagram.focusId) : null;
+
+    const shell = document.getElementById('spliterShell');
+    const viewport = document.getElementById('spliterViewport');
+    const stage = document.getElementById('spliterStage');
+    const edgesEl = document.getElementById('spliterEdges');
+    const nodesLayer = document.getElementById('spliterNodes');
+    const labelsLayer = document.getElementById('spliterEdgeLabels');
+    const searchInput = document.getElementById('spliterSearch');
+    const typeFilterSelect = document.getElementById('spliterTypeFilter');
+    const searchCount = document.getElementById('spliterSearchCount');
+    const zoomLabel = document.getElementById('spliterZoomLabel');
+    const zoomInBtn = document.getElementById('spliterZoomIn');
+    const zoomOutBtn = document.getElementById('spliterZoomOut');
+    const zoomFitBtn = document.getElementById('spliterZoomFit');
+    const expandAllBtn = document.getElementById('spliterExpandAll');
+    const collapseAllBtn = document.getElementById('spliterCollapseAll');
+    const fullscreenBtn = document.getElementById('spliterFullscreenBtn');
+    const drawer = document.getElementById('spliterDrawer');
+    const drawerContent = document.getElementById('spliterDrawerContent');
+    const drawerBackdrop = document.getElementById('spliterDrawerBackdrop');
+
+    if (!viewport || !stage || !edgesEl || !nodesLayer || !labelsLayer) return;
+
+    const TYPE_LABEL = {
+        OLT: 'OLT',
+        ODC: 'ODC',
+        ODP: 'ODP',
+        SPLITTER: 'Splitter',
+        PELANGGAN: 'Pelanggan',
+        LAINNYA: 'Lainnya'
+    };
+    const TYPE_RANK = { OLT: 0, ODC: 1, SPLITTER: 2, ODP: 3, PELANGGAN: 4, LAINNYA: 5 };
+
+    const W = 232;
+    const H = 104;
+    const PADDING = 48;
+    const SIBLING_GAP = 28;
+    const ROOT_GAP = 76;
+    const LEVEL_GAP = 78;
+
+    const byId = new Map();
+    rawNodes.forEach((raw) => {
+        const node = Object.assign({}, raw, {
+            id: Number(raw.id),
+            parent_id: raw.parent_id ? Number(raw.parent_id) : null,
+            parent_port: raw.parent_port ? Number(raw.parent_port) : null,
+            jumlah_port: raw.jumlah_port ? Number(raw.jumlah_port) : null,
+            children: []
+        });
+        byId.set(node.id, node);
+    });
+
+    const roots = [];
+    byId.forEach((node) => {
+        if (node.parent_id && byId.has(node.parent_id)) {
+            byId.get(node.parent_id).children.push(node);
+        } else {
+            node.parent_id = null;
+            roots.push(node);
+        }
+    });
+
+    function sortSiblings(a, b) {
+        const ap = a.parent_port == null ? Number.MAX_SAFE_INTEGER : a.parent_port;
+        const bp = b.parent_port == null ? Number.MAX_SAFE_INTEGER : b.parent_port;
+        if (ap !== bp) return ap - bp;
+        const au = Number(a.urutan) || 0;
+        const bu = Number(b.urutan) || 0;
+        if (au !== bu) return au - bu;
+        return a.id - b.id;
+    }
+
+    roots.sort((a, b) => {
+        const ar = TYPE_RANK[a.tipe] != null ? TYPE_RANK[a.tipe] : 9;
+        const br = TYPE_RANK[b.tipe] != null ? TYPE_RANK[b.tipe] : 9;
+        if (ar !== br) return ar - br;
+        const au = Number(a.urutan) || 0;
+        const bu = Number(b.urutan) || 0;
+        if (au !== bu) return au - bu;
+        return a.id - b.id;
+    });
+    byId.forEach((node) => node.children.sort(sortSiblings));
+
+    // Pastikan node yang terjebak siklus tetap tampil sebagai root terpisah.
+    const reachable = new Set();
+    function markReachable(node) {
+        if (!node || reachable.has(node.id)) return;
+        reachable.add(node.id);
+        node.children.forEach(markReachable);
+    }
+    roots.forEach(markReachable);
+    byId.forEach((node) => {
+        if (reachable.has(node.id)) return;
+        if (node.parent_id && byId.has(node.parent_id)) {
+            const parent = byId.get(node.parent_id);
+            parent.children = parent.children.filter((child) => child.id !== node.id);
+        }
+        node.parent_id = null;
+        roots.push(node);
+        markReachable(node);
+    });
+
+    function countDescendants(node) {
+        let count = 0;
+        node.children.forEach((child) => {
+            count += 1 + countDescendants(child);
+        });
+        node._descCount = count;
+        return count;
+    }
+    roots.forEach(countDescendants);
+
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    function fiberColorForPort(port) {
+        const number = Number(port);
+        if (!Number.isInteger(number) || number < 1 || !fiberColors.length) return null;
+        return fiberColors[(number - 1) % fiberColors.length];
+    }
+
+    function portChipHtml(port) {
+        if (!port) return '';
+        const color = fiberColorForPort(port);
+        const background = color ? color.hex : '#94a3b8';
+        const ink = color ? color.ink : '#FFFFFF';
+        const colorLabel = color ? ' · ' + color.label : '';
+        return '<span class="spliter-port-chip" style="background:' + esc(background) + ';color:' + esc(ink) + '" title="Port ' + esc(port) + esc(colorLabel) + '">Port ' + esc(port) + esc(colorLabel) + '</span>';
+    }
+
+    function visibleChildren(node) {
+        return collapsed.has(node.id) ? [] : node.children;
+    }
+
+    const collapsed = new Set();
+    let selectedId = null;
+    let filtering = false;
+    let matchIds = new Set();
+    let keepIds = new Set();
+    const layout = { width: 0, height: 0 };
+    const transform = { scale: 1, tx: 0, ty: 0 };
+
+    function measure(node, depth, acc) {
+        node._depth = depth;
+        const kids = visibleChildren(node);
+        if (!kids.length) {
+            node._subtreeW = W;
+        } else {
+            let total = 0;
+            kids.forEach((child, index) => {
+                measure(child, depth + 1, acc);
+                total += child._subtreeW;
+                if (index < kids.length - 1) total += SIBLING_GAP;
+            });
+            node._subtreeW = Math.max(W, total);
+        }
+        if (depth > acc.maxDepth) acc.maxDepth = depth;
+    }
+
+    function place(node, left) {
+        const kids = visibleChildren(node);
+        if (!kids.length) {
+            node._x = left + (node._subtreeW - W) / 2;
+        } else {
+            let cursor = left;
+            kids.forEach((child) => {
+                place(child, cursor);
+                cursor += child._subtreeW + SIBLING_GAP;
+            });
+            const first = kids[0];
+            const last = kids[kids.length - 1];
+            const center = ((first._x + W / 2) + (last._x + W / 2)) / 2;
+            node._x = Math.max(left, Math.min(center - W / 2, left + node._subtreeW - W));
+        }
+        node._y = PADDING + node._depth * (H + LEVEL_GAP);
+    }
+
+    function collectVisible(node, list) {
+        list.push(node);
+        visibleChildren(node).forEach((child) => collectVisible(child, list));
+    }
+
+    function computeMatches() {
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        const type = typeFilterSelect ? typeFilterSelect.value : '';
+        matchIds = new Set();
+        keepIds = new Set();
+        const active = Boolean(query || type);
+
+        byId.forEach((node) => {
+            let ok = true;
+            if (type && node.tipe !== type) ok = false;
+            if (ok && query) {
+                const haystack = [
+                    node.nama,
+                    node.tipe,
+                    TYPE_LABEL[node.tipe],
+                    node.lokasi,
+                    node.olt,
+                    node.kartu,
+                    node.tray,
+                    node.core,
+                    node.deskripsi,
+                    node.destination,
+                    node.template,
+                    node.keterangan,
+                    node.rasio,
+                    node.odp && node.odp.nama_odp,
+                    node.pelanggan && node.pelanggan.nama_pelanggan,
+                    node.pelanggan && node.pelanggan.no_jaringan
+                ].filter(Boolean).join(' ').toLowerCase();
+                if (!haystack.includes(query)) ok = false;
+            }
+            if (ok) matchIds.add(node.id);
+        });
+
+        if (active) {
+            matchIds.forEach((id) => {
+                keepIds.add(id);
+                let node = byId.get(id);
+                const seen = new Set();
+                while (node && node.parent_id && byId.has(node.parent_id) && !seen.has(node.parent_id)) {
+                    seen.add(node.parent_id);
+                    const parent = byId.get(node.parent_id);
+                    keepIds.add(parent.id);
+                    collapsed.delete(parent.id);
+                    node = parent;
+                }
+            });
+        }
+        filtering = active;
+        return { query, type, active };
+    }
+
+    function updateSearchCount() {
+        if (!searchCount) return;
+        if (!filtering) {
+            searchCount.textContent = 'Menampilkan ' + byId.size + ' node';
+        } else {
+            searchCount.textContent = matchIds.size + ' node cocok dari ' + byId.size + ' node';
+        }
+    }
+
+    function nodeSubtitle(node) {
+        if (collapsed.has(node.id) && node.children.length) {
+            return node._descCount + ' node tersembunyi';
+        }
+        if (node.jumlah_port) {
+            return node.children.length + '/' + node.jumlah_port + ' port terpakai';
+        }
+        if (node.pelanggan) {
+            return node.pelanggan.nama_pelanggan + (node.pelanggan.no_jaringan ? ' · ' + node.pelanggan.no_jaringan : '');
+        }
+        if (node.odp) return node.odp.nama_odp;
+        if (node.lokasi) return node.lokasi;
+        if (node.deskripsi) return node.deskripsi;
+        if (node.rasio) return 'Rasio ' + node.rasio;
+        if (node.olt) return node.olt;
+        return node.parent_id ? 'Tanpa keterangan' : 'Node root';
+    }
+
+    function nodeCardHtml(node) {
+        const classes = ['spliter-node'];
+        if (selectedId === node.id) classes.push('is-selected');
+        if (filtering) {
+            if (matchIds.has(node.id)) classes.push('is-match');
+            else if (!keepIds.has(node.id)) classes.push('is-dimmed');
+        }
+        const isCollapsed = collapsed.has(node.id);
+        const hasChildren = node.children.length > 0;
+        const detailTitle = [node.nama, TYPE_LABEL[node.tipe] || node.tipe, node.lokasi, node.olt]
+            .filter(Boolean).join(' · ');
+        let flag = '';
+        if (node.jumlah_port) {
+            flag = node.children.length + '/' + node.jumlah_port;
+        } else if (node.rasio) {
+            flag = esc(node.rasio);
+        }
+        const toggle = hasChildren
+            ? '<button type="button" class="spliter-toggle" data-toggle-node="' + node.id + '" title="' +
+                (isCollapsed ? 'Tampilkan ' + node._descCount + ' node cabang' : 'Sembunyikan cabang') +
+                '" aria-label="' + (isCollapsed ? 'Tampilkan cabang' : 'Sembunyikan cabang') + '">' +
+                (isCollapsed ? '+' : '−') + '</button>'
+            : '';
+        return '<div class="' + classes.join(' ') + '" data-node-id="' + node.id + '" data-tipe="' + esc(node.tipe) +
+            '" style="left:' + node._x + 'px;top:' + node._y + 'px" title="' + esc(detailTitle) + '">' +
+            '<div class="spliter-node-head">' +
+                '<span class="spliter-type-badge" data-tipe="' + esc(node.tipe) + '">' + esc(TYPE_LABEL[node.tipe] || node.tipe) + '</span>' +
+                (flag ? '<span class="spliter-node-flag">' + flag + '</span>' : '') +
+            '</div>' +
+            '<div class="spliter-node-title">' + esc(node.nama) + '</div>' +
+            '<div class="spliter-node-meta">' + esc(nodeSubtitle(node)) + '</div>' +
+            toggle +
+        '</div>';
+    }
+
+    function edgeColorFor(node) {
+        const color = fiberColorForPort(node.parent_port);
+        return color ? color.hex : '#94a3b8';
+    }
+
+    function renderEdges(visibleNodes) {
+        const parts = [];
+        const labels = [];
+
+        visibleNodes.forEach((parent) => {
+            const kids = visibleChildren(parent);
+            if (!kids.length) return;
+            const px = parent._x + W / 2;
+            const py = parent._y + H;
+
+            if (kids.length === 1) {
+                const child = kids[0];
+                const cx = child._x + W / 2;
+                const midY = py + (child._y - py) / 2;
+                const d = 'M ' + px + ' ' + py + ' L ' + px + ' ' + midY +
+                    ' L ' + cx + ' ' + midY + ' L ' + cx + ' ' + child._y;
+                parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
+                parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
+            } else {
+                const midY = py + (kids[0]._y - py) / 2;
+                const xs = kids.map((child) => child._x + W / 2);
+                const minX = Math.min(px, Math.min.apply(null, xs));
+                const maxX = Math.max(px, Math.max.apply(null, xs));
+                parts.push('<path class="spliter-edge-neutral" d="M ' + px + ' ' + py + ' L ' + px + ' ' + midY + '"></path>');
+                parts.push('<path class="spliter-edge-neutral" d="M ' + minX + ' ' + midY + ' L ' + maxX + ' ' + midY + '"></path>');
+                kids.forEach((child) => {
+                    const cx = child._x + W / 2;
+                    const d = 'M ' + cx + ' ' + midY + ' L ' + cx + ' ' + child._y;
+                    parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
+                    parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
+                });
+            }
+
+            kids.forEach((child) => {
+                if (!child.parent_port) return;
+                const color = fiberColorForPort(child.parent_port);
+                const background = color ? color.hex : '#94a3b8';
+                const ink = color ? color.ink : '#FFFFFF';
+                const colorLabel = color ? ' · ' + color.label : '';
+                const cx = child._x + W / 2;
+                labels.push('<div class="spliter-edge-label" style="left:' + cx + 'px;top:' + (child._y - 14) +
+                    'px;background:' + esc(background) + ';color:' + esc(ink) + '" title="Port ' + esc(child.parent_port) +
+                    esc(colorLabel) + '">P' + esc(child.parent_port) + '</div>');
+            });
+        });
+
+        edgesEl.innerHTML = parts.join('');
+        labelsLayer.innerHTML = labels.join('');
+    }
+
+    function renderDiagram() {
+        const acc = { maxDepth: 0 };
+        roots.forEach((root) => measure(root, 0, acc));
+        let cursor = PADDING;
+        roots.forEach((root) => {
+            place(root, cursor);
+            cursor += root._subtreeW + ROOT_GAP;
+        });
+        const visible = [];
+        roots.forEach((root) => collectVisible(root, visible));
+
+        const width = Math.max(W + PADDING * 2, cursor - ROOT_GAP + PADDING);
+        const height = Math.max(H + PADDING * 2, PADDING * 2 + acc.maxDepth * (H + LEVEL_GAP) + H);
+        layout.width = width;
+        layout.height = height;
+
+        stage.style.width = width + 'px';
+        stage.style.height = height + 'px';
+        edgesEl.setAttribute('width', width);
+        edgesEl.setAttribute('height', height);
+        edgesEl.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+
+        renderEdges(visible);
+        nodesLayer.innerHTML = visible.map(nodeCardHtml).join('');
+    }
+
+    function applyTransform() {
+        stage.style.transform = 'translate(' + transform.tx + 'px, ' + transform.ty + 'px) scale(' + transform.scale + ')';
+        if (zoomLabel) zoomLabel.textContent = Math.round(transform.scale * 100) + '%';
+    }
+
+    function fitView() {
+        const vw = viewport.clientWidth || 800;
+        const vh = viewport.clientHeight || 500;
+        const pad = 32;
+        const scaleX = (vw - pad * 2) / Math.max(layout.width, 1);
+        const scaleY = (vh - pad * 2) / Math.max(layout.height, 1);
+        let scale = Math.min(scaleX, scaleY, 1.05);
+        scale = clamp(scale, 0.18, 1.05);
+        transform.scale = scale;
+        transform.tx = Math.max(24, (vw - layout.width * scale) / 2);
+        transform.ty = Math.max(24, (vh - layout.height * scale) / 2);
+        applyTransform();
+    }
+
+    function zoomAt(factor, px, py) {
+        const newScale = clamp(transform.scale * factor, 0.15, 2.5);
+        const ratio = newScale / transform.scale;
+        transform.tx = px - (px - transform.tx) * ratio;
+        transform.ty = py - (py - transform.ty) * ratio;
+        transform.scale = newScale;
+        applyTransform();
+    }
+
+    function detailRow(label, valueHtml) {
+        if (valueHtml == null || valueHtml === '') return '';
+        return '<div class="spliter-detail-row"><span class="spliter-detail-label">' + esc(label) +
+            '</span><span class="spliter-detail-value">' + valueHtml + '</span></div>';
+    }
+
+    function pathChain(node) {
+        const chain = [];
+        const seen = new Set();
+        let current = node;
+        while (current && !seen.has(current.id)) {
+            seen.add(current.id);
+            chain.unshift(current);
+            current = current.parent_id ? byId.get(current.parent_id) : null;
+        }
+        return chain.map((item) => item.nama).join(' › ');
+    }
+
+    function renderDrawer(node) {
+        if (!drawerContent) return;
+        const parent = node.parent_id ? byId.get(node.parent_id) : null;
+        const parentHtml = parent
+            ? '<button type="button" class="spliter-node-link" data-focus-node="' + parent.id + '">' +
+                '<span class="spliter-type-badge" data-tipe="' + esc(parent.tipe) + '">' + esc(TYPE_LABEL[parent.tipe] || parent.tipe) + '</span>' +
+                '<span class="spliter-child-name">' + esc(parent.nama) + '</span></button>'
+            : '<span class="spliter-muted">Root (tidak punya induk)</span>';
+
+        const childrenHtml = node.children.length
+            ? '<div class="spliter-child-list">' + node.children.map((child) => (
+                '<button type="button" class="spliter-node-link" data-focus-node="' + child.id + '">' +
+                    (child.parent_port ? portChipHtml(child.parent_port) : '') +
+                    '<span class="spliter-type-badge" data-tipe="' + esc(child.tipe) + '">' + esc(TYPE_LABEL[child.tipe] || child.tipe) + '</span>' +
+                    '<span class="spliter-child-name">' + esc(child.nama) + '</span></button>'
+            )).join('') + '</div>'
+            : '<span class="spliter-muted">Belum ada anak/cabang.</span>';
+
+        let relationHtml = '';
+        if (node.odp) {
+            relationHtml += detailRow('Data ODP',
+                '<a href="/data-odp?search=' + encodeURIComponent(node.odp.nama_odp || '') + '">' + esc(node.odp.nama_odp || '-') + '</a>');
+        }
+        if (node.pelanggan) {
+            const pelangganLabel = esc(node.pelanggan.nama_pelanggan || '-') +
+                (node.pelanggan.no_jaringan ? ' · ' + esc(node.pelanggan.no_jaringan) : '');
+            relationHtml += detailRow('Pelanggan',
+                '<a href="/pelanggan/' + encodeURIComponent(String(node.pelanggan.id)) + '">' + pelangganLabel + '</a>');
+        }
+        if (!relationHtml) {
+            relationHtml = '<span class="spliter-muted">Tidak terhubung ke Data ODP/Pelanggan (memakai nama teks bebas).</span>';
+        }
+
+        const techRows = [
+            ['Lokasi', node.lokasi],
+            ['OLT', node.olt],
+            ['Kartu', node.kartu],
+            ['Tray', node.tray],
+            ['Core', node.core],
+            ['Description', node.deskripsi],
+            ['Destination', node.destination],
+            ['Template', node.template],
+            ['Keterangan', node.keterangan]
+        ].filter((item) => item[1] != null && String(item[1]).trim() !== '')
+            .map((item) => detailRow(item[0], esc(item[1])))
+            .join('');
+        const techHtml = techRows || '<span class="spliter-muted">Belum ada detail teknis.</span>';
+
+        const actionsHtml = canEdit
+            ? '<div class="spliter-drawer-actions">' +
+                '<a href="/data-spliter/' + node.id + '/edit" class="spliter-btn spliter-btn-primary">Edit</a>' +
+                '<a href="/data-spliter/create?parent_id=' + node.id + '" class="spliter-btn spliter-btn-secondary">Tambah Anak</a>' +
+                '<form action="/data-spliter/' + node.id + '?_method=DELETE" method="POST" ' +
+                    'onsubmit="return (typeof confirmSubmit === \'function\' ? confirmSubmit(this, \'Hapus node ini beserta seluruh cabang di bawahnya?\') : confirm(\'Hapus node ini beserta seluruh cabang di bawahnya?\'))">' +
+                    '<button type="submit" class="spliter-btn spliter-btn-danger">Hapus</button>' +
+                '</form>' +
+            '</div>'
+            : '';
+
+        const subText = node.parent_id ? pathChain(node) : 'Node root / belum punya induk';
+
+        drawerContent.innerHTML =
+            '<div class="spliter-drawer-head">' +
+                '<div class="spliter-drawer-top">' +
+                    '<span class="spliter-type-badge" data-tipe="' + esc(node.tipe) + '">' + esc(TYPE_LABEL[node.tipe] || node.tipe) + '</span>' +
+                    '<button type="button" class="spliter-drawer-close" data-close-drawer aria-label="Tutup detail">&times;</button>' +
+                '</div>' +
+                '<h2 class="spliter-drawer-title">' + esc(node.nama) + '</h2>' +
+                '<p class="spliter-drawer-sub">' + esc(subText) + '</p>' +
+                actionsHtml +
+            '</div>' +
+            '<div class="spliter-drawer-body">' +
+                '<div class="spliter-drawer-section">' +
+                    '<div class="spliter-section-title">Posisi Topologi</div>' +
+                    '<div class="spliter-detail-list">' +
+                        detailRow('Induk', parentHtml) +
+                        detailRow('Port Masuk', node.parent_port ? portChipHtml(node.parent_port) : '<span class="spliter-muted">-</span>') +
+                        (node.rasio ? detailRow('Rasio', esc(node.rasio)) : '') +
+                        (node.jumlah_port ? detailRow('Kapasitas', esc(node.jumlah_port + ' port · ' + node.children.length + ' terpakai')) : '') +
+                        detailRow('Anak/Cabang', childrenHtml) +
+                    '</div>' +
+                '</div>' +
+                '<div class="spliter-drawer-section">' +
+                    '<div class="spliter-section-title">Relasi Data</div>' +
+                    '<div class="spliter-detail-list">' + relationHtml + '</div>' +
+                '</div>' +
+                '<div class="spliter-drawer-section">' +
+                    '<div class="spliter-section-title">Detail Teknis</div>' +
+                    '<div class="spliter-detail-list">' + techHtml + '</div>' +
+                '</div>' +
+            '</div>';
+    }
+
+    function updateSelectedCard() {
+        nodesLayer.querySelectorAll('.spliter-node.is-selected').forEach((el) => {
+            el.classList.remove('is-selected');
+        });
+        if (selectedId == null) return;
+        const card = nodesLayer.querySelector('.spliter-node[data-node-id="' + selectedId + '"]');
+        if (card) card.classList.add('is-selected');
+    }
+
+    function openDrawer(id) {
+        const node = byId.get(id);
+        if (!node) return;
+        selectedId = id;
+        updateSelectedCard();
+        renderDrawer(node);
+        if (drawer) {
+            drawer.classList.add('is-open');
+            drawer.setAttribute('aria-hidden', 'false');
+        }
+        if (drawerBackdrop) drawerBackdrop.classList.add('is-open');
+    }
+
+    function closeDrawer() {
+        selectedId = null;
+        updateSelectedCard();
+        if (drawer) {
+            drawer.classList.remove('is-open');
+            drawer.setAttribute('aria-hidden', 'true');
+        }
+        if (drawerBackdrop) drawerBackdrop.classList.remove('is-open');
+    }
+
+    function focusNode(id, openPanel) {
+        const node = byId.get(id);
+        if (!node) return;
+        const seen = new Set();
+        let parent = node.parent_id ? byId.get(node.parent_id) : null;
+        while (parent && !seen.has(parent.id)) {
+            seen.add(parent.id);
+            collapsed.delete(parent.id);
+            parent = parent.parent_id ? byId.get(parent.parent_id) : null;
+        }
+        renderDiagram();
+        const vw = viewport.clientWidth || 800;
+        const vh = viewport.clientHeight || 500;
+        const drawerWidth = window.innerWidth >= 768 ? 440 : 0;
+        const cx = openPanel !== false ? Math.max(140, (vw - drawerWidth) / 2) : vw / 2;
+        const cy = vh / 2;
+        let scale = transform.scale;
+        if (scale < 0.8) scale = 0.9;
+        scale = clamp(scale, 0.25, 1.6);
+        transform.scale = scale;
+        transform.tx = cx - (node._x + W / 2) * scale;
+        transform.ty = cy - (node._y + H / 2) * scale;
+        applyTransform();
+        if (openPanel !== false) openDrawer(id);
+    }
+
+    // Klik node / tombol collapse
+    stage.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!target || !target.closest) return;
+        const toggle = target.closest('[data-toggle-node]');
+        if (toggle) {
+            event.stopPropagation();
+            const id = Number(toggle.getAttribute('data-toggle-node'));
+            if (collapsed.has(id)) collapsed.delete(id);
+            else collapsed.add(id);
+            renderDiagram();
+            return;
+        }
+        const card = target.closest('.spliter-node[data-node-id]');
+        if (card) {
+            openDrawer(Number(card.getAttribute('data-node-id')));
+        }
+    });
+
+    if (drawerContent) {
+        drawerContent.addEventListener('click', (event) => {
+            const target = event.target;
+            if (!target || !target.closest) return;
+            if (target.closest('[data-close-drawer]')) {
+                closeDrawer();
+                return;
+            }
+            const focusBtn = target.closest('[data-focus-node]');
+            if (focusBtn) {
+                event.preventDefault();
+                focusNode(Number(focusBtn.getAttribute('data-focus-node')), true);
+            }
+        });
+    }
+    if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
+
+    // Pan diagram
+    let dragState = null;
+    viewport.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('.spliter-node, .spliter-zoom-controls, button, a, input, select')) return;
+        dragState = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            startTx: transform.tx,
+            startTy: transform.ty
+        };
+        viewport.classList.add('is-panning');
+        try { viewport.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+    });
+    viewport.addEventListener('pointermove', (event) => {
+        if (!dragState || dragState.pointerId !== event.pointerId) return;
+        transform.tx = dragState.startTx + (event.clientX - dragState.startX);
+        transform.ty = dragState.startTy + (event.clientY - dragState.startY);
+        applyTransform();
+    });
+    function stopDrag(event) {
+        if (!dragState) return;
+        if (event && dragState.pointerId !== event.pointerId) return;
+        const pointerId = dragState.pointerId;
+        dragState = null;
+        viewport.classList.remove('is-panning');
+        try { viewport.releasePointerCapture(pointerId); } catch (error) { /* ignore */ }
+    }
+    viewport.addEventListener('pointerup', stopDrag);
+    viewport.addEventListener('pointercancel', stopDrag);
+    viewport.addEventListener('dragstart', (event) => event.preventDefault());
+
+    // Zoom
+    viewport.addEventListener('wheel', (event) => {
+        if (!(event.ctrlKey || event.metaKey)) return;
+        event.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        zoomAt(event.deltaY < 0 ? 1.12 : 0.89, event.clientX - rect.left, event.clientY - rect.top);
+    }, { passive: false });
+
+    if (zoomInBtn) {
+        zoomInBtn.addEventListener('click', () => {
+            zoomAt(1.18, viewport.clientWidth / 2, viewport.clientHeight / 2);
+        });
+    }
+    if (zoomOutBtn) {
+        zoomOutBtn.addEventListener('click', () => {
+            zoomAt(0.84, viewport.clientWidth / 2, viewport.clientHeight / 2);
+        });
+    }
+    if (zoomFitBtn) zoomFitBtn.addEventListener('click', fitView);
+
+    // Pencarian & filter tipe
+    function applyFilter() {
+        computeMatches();
+        renderDiagram();
+        updateSearchCount();
+    }
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilter);
+        searchInput.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            if (!matchIds.size) return;
+            const firstId = matchIds.values().next().value;
+            focusNode(firstId, true);
+        });
+    }
+    if (typeFilterSelect) typeFilterSelect.addEventListener('change', applyFilter);
+
+    // Buka / ringkas semua cabang
+    if (expandAllBtn) {
+        expandAllBtn.addEventListener('click', () => {
+            collapsed.clear();
+            renderDiagram();
+            fitView();
+        });
+    }
+    if (collapseAllBtn) {
+        collapseAllBtn.addEventListener('click', () => {
+            collapsed.clear();
+            byId.forEach((node) => {
+                if (node.children.length) collapsed.add(node.id);
+            });
+            renderDiagram();
+            fitView();
+        });
+    }
+
+    // Fullscreen
+    function setFullscreen(active) {
+        if (!shell) return;
+        shell.classList.toggle('is-fullscreen', active);
+        document.body.classList.toggle('spliter-fullscreen-open', active);
+        if (fullscreenBtn) fullscreenBtn.textContent = active ? 'Keluar Layar Penuh' : 'Layar Penuh';
+        window.setTimeout(fitView, 60);
+    }
+    if (fullscreenBtn && shell) {
+        fullscreenBtn.addEventListener('click', () => {
+            setFullscreen(!shell.classList.contains('is-fullscreen'));
+        });
+    }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (drawer && drawer.classList.contains('is-open')) {
+            closeDrawer();
+            return;
+        }
+        if (shell && shell.classList.contains('is-fullscreen')) {
+            setFullscreen(false);
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (shell && shell.classList.contains('is-fullscreen')) fitView();
+    });
+
+    // Inisialisasi
+    computeMatches();
+    updateSearchCount();
+    renderDiagram();
+    fitView();
+    if (initialFocusId && byId.has(initialFocusId)) {
+        const focusInitial = () => focusNode(initialFocusId, true);
+        if (window.requestAnimationFrame) window.requestAnimationFrame(focusInitial);
+        else window.setTimeout(focusInitial, 0);
+    }
+})();

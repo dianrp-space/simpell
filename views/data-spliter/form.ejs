@@ -1,0 +1,287 @@
+<%
+    const pre = typeof prefill !== 'undefined' && prefill ? prefill : {};
+    const val = function (field, fallback) {
+        if (data && data[field] !== null && data[field] !== undefined && data[field] !== '') return data[field];
+        if (pre[field] !== null && pre[field] !== undefined && pre[field] !== '') return pre[field];
+        return fallback === undefined ? '' : fallback;
+    };
+    const currentTipe = val('tipe', 'ODP');
+%>
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="<%= base %>"
+            class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-white dark:hover:bg-gray-700 rounded-lg transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white"><%= heading %></h1>
+            <p class="text-gray-500 dark:text-gray-400"><%= subtitle %></p>
+        </div>
+    </div>
+
+    <form action="<%= data ? base + '/' + data.id + '?_method=PUT' : base %>" method="POST" class="space-y-6">
+        <!-- Identitas Node -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm space-y-5">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Identitas Node</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Nama bebas untuk titik topologi, misalnya ODC Kaliban, ODP 2A, SP 1:8, atau ATM BNI.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="nama" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Nama Node <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="nama" name="nama" required value="<%= val('nama') %>"
+                        placeholder="Contoh: ODP 2A / ATM BNI"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <label for="tipe" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Tipe Node <span class="text-red-500">*</span>
+                    </label>
+                    <select id="tipe" name="tipe" required
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        <% tipeList.forEach(function (tipe) { %>
+                            <option value="<%= tipe %>" <%= currentTipe === tipe ? 'selected' : '' %>><%= tipeLabel[tipe] || tipe %></option>
+                        <% }); %>
+                    </select>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Tipe menentukan warna kartu dan badge pada diagram.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Posisi Topologi -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm space-y-5">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Posisi di Topologi</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Pilih induk agar node tersambung di bawahnya. Kosongkan untuk menjadikan node sebagai root.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="md:col-span-2">
+                    <label for="parent_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Node Induk (Parent)</label>
+                    <select id="parent_id" name="parent_id"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        <option value="">— Tidak ada induk (root) —</option>
+                        <% options.parentOptions.forEach(function (node) { %>
+                            <option value="<%= node.id %>"
+                                data-jumlah-port="<%= node.jumlah_port || '' %>"
+                                data-tipe="<%= node.tipe %>"
+                                data-nama="<%= node.nama %>"
+                                <%= String(val('parent_id')) === String(node.id) ? 'selected' : '' %>><%= node.path %></option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div>
+                    <label for="parent_port" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Port pada Induk</label>
+                    <input type="number" id="parent_port" name="parent_port" min="1" value="<%= val('parent_port') %>"
+                        placeholder="Contoh: 1"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all disabled:opacity-60">
+                    <p id="parentPortHelp" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Pilih induk terlebih dahulu untuk mengisi port induk.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="rasio" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Rasio Splitter</label>
+                        <input type="text" id="rasio" name="rasio" value="<%= val('rasio') %>"
+                            placeholder="1:8"
+                            class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                    </div>
+                    <div>
+                        <label for="jumlah_port" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Kapasitas Port</label>
+                        <input type="number" id="jumlah_port" name="jumlah_port" min="1" value="<%= val('jumlah_port') %>"
+                            placeholder="8"
+                            class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Rasio seperti <code>1:8</code> otomatis mengisi kapasitas port menjadi 8. Kapasitas dipakai untuk menampilkan pemakaian port dan membatasi nomor port anak.</p>
+        </div>
+
+        <!-- Relasi Data Existing -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm space-y-5">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Relasi Data Existing (Opsional)</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Hubungkan node ke Data ODP atau Data Customer bila ada. Tidak wajib — node tetap bisa memakai nama teks bebas.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="odp_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data ODP</label>
+                    <select id="odp_id" name="odp_id"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        <option value="">— Tidak terhubung (teks bebas) —</option>
+                        <% options.odpOptions.forEach(function (odp) { %>
+                            <option value="<%= odp.id %>" data-nama="<%= odp.nama_odp %>"
+                                <%= String(val('odp_id')) === String(odp.id) ? 'selected' : '' %>><%= odp.nama_odp %></option>
+                        <% }); %>
+                    </select>
+                    <% if (!options.odpOptions.length) { %>
+                        <p class="mt-1.5 text-xs text-amber-600 dark:text-amber-400">Belum ada data ODP. Isi Nama Node dengan teks bebas bila perlu.</p>
+                    <% } else { %>
+                        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Nama node akan terisi otomatis bila masih kosong.</p>
+                    <% } %>
+                </div>
+                <div>
+                    <label for="pelanggan_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Customer / Pelanggan</label>
+                    <select id="pelanggan_id" name="pelanggan_id"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        <option value="">— Tidak terhubung (teks bebas) —</option>
+                        <% options.pelangganOptions.forEach(function (pelanggan) { %>
+                            <option value="<%= pelanggan.id %>" data-nama="<%= pelanggan.nama_pelanggan %>"
+                                <%= String(val('pelanggan_id')) === String(pelanggan.id) ? 'selected' : '' %>><%= pelanggan.nama_pelanggan %><%= pelanggan.no_jaringan ? ' · ' + pelanggan.no_jaringan : '' %><%= pelanggan.status && pelanggan.status !== 'Active' ? ' (' + pelanggan.status + ')' : '' %></option>
+                        <% }); %>
+                    </select>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Bisa juga untuk titik non-pelanggan seperti ATM, GPN, atau gedung dengan nama bebas.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Teknis -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm space-y-5">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Detail Teknis (Opsional)</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Informasi tambahan yang tampil di panel detail node.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="lokasi" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Lokasi</label>
+                    <input type="text" id="lokasi" name="lokasi" value="<%= val('lokasi') %>"
+                        placeholder="Contoh: ODC Kaliban"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <label for="olt" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">OLT</label>
+                    <input type="text" id="olt" name="olt" value="<%= val('olt') %>"
+                        placeholder="Contoh: BTMGPNGA01 OLT 1/3/7"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <label for="kartu" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Kartu</label>
+                    <input type="text" id="kartu" name="kartu" value="<%= val('kartu') %>"
+                        placeholder="Contoh: BTMGPNGA01 CARD 1"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="tray" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tray</label>
+                        <input type="text" id="tray" name="tray" value="<%= val('tray') %>" placeholder="Tray 2"
+                            class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                    </div>
+                    <div>
+                        <label for="core" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Core</label>
+                        <input type="text" id="core" name="core" value="<%= val('core') %>" placeholder="T2 C7"
+                            class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="deskripsi" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="2"
+                        placeholder="Tujuan atau pemakaian node/port"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"><%= val('deskripsi') %></textarea>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="destination" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Destination</label>
+                    <input type="text" id="destination" name="destination" value="<%= val('destination') %>"
+                        placeholder="Contoh: TRAY 8 T1 C10"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <label for="template" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Template</label>
+                    <input type="text" id="template" name="template" value="<%= val('template') %>"
+                        placeholder="Contoh: [1]_SP 1:8 [1]_OLT 4/2"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                    <label for="keterangan" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Keterangan</label>
+                    <textarea id="keterangan" name="keterangan" rows="2"
+                        placeholder="Catatan tambahan"
+                        class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"><%= val('keterangan') %></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <button type="submit"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium rounded-lg shadow-lg shadow-blue-500/25 transition-all transform hover:scale-[1.02]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <%= data ? 'Simpan Perubahan' : 'Simpan Node' %>
+            </button>
+            <a href="<%= base %>"
+                class="inline-flex items-center px-5 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                Batal
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        const parentSelect = document.getElementById('parent_id');
+        const portInput = document.getElementById('parent_port');
+        const portHelp = document.getElementById('parentPortHelp');
+        const rasioInput = document.getElementById('rasio');
+        const kapasitasInput = document.getElementById('jumlah_port');
+        const namaInput = document.getElementById('nama');
+        const odpSelect = document.getElementById('odp_id');
+        const pelangganSelect = document.getElementById('pelanggan_id');
+
+        function updateParentHelp() {
+            if (!parentSelect || !portInput || !portHelp) return;
+            const option = parentSelect.options[parentSelect.selectedIndex];
+            if (!parentSelect.value) {
+                portInput.disabled = true;
+                portInput.value = '';
+                portInput.removeAttribute('max');
+                portHelp.textContent = 'Pilih induk terlebih dahulu untuk mengisi port induk.';
+                return;
+            }
+            portInput.disabled = false;
+            const capacity = Number(option && option.getAttribute('data-jumlah-port')) || 0;
+            const parentName = option ? (option.getAttribute('data-nama') || 'induk') : 'induk';
+            if (capacity > 0) {
+                portInput.max = capacity;
+                portHelp.textContent = 'Kapasitas ' + parentName + ': ' + capacity + ' port. Isi port yang dipakai (opsional).';
+            } else {
+                portInput.removeAttribute('max');
+                portHelp.textContent = 'Isi nomor port pada induk (opsional). Warna koneksi mengikuti urutan warna optik.';
+            }
+        }
+
+        if (parentSelect) {
+            parentSelect.addEventListener('change', updateParentHelp);
+            updateParentHelp();
+        }
+
+        if (rasioInput && kapasitasInput) {
+            let capacityTouched = false;
+            const syncCapacity = function () {
+                const match = rasioInput.value.trim().match(/^1\s*[:/]\s*(\d+)/i);
+                if (!match) return;
+                const value = String(Number(match[1]));
+                if (!capacityTouched || !kapasitasInput.value.trim()) {
+                    kapasitasInput.value = value;
+                }
+            };
+            rasioInput.addEventListener('input', syncCapacity);
+            kapasitasInput.addEventListener('input', function () { capacityTouched = true; });
+        }
+
+        function bindRelation(select) {
+            if (!select || !namaInput) return;
+            let lastAuto = '';
+            select.addEventListener('change', function () {
+                const option = select.options[select.selectedIndex];
+                const nama = option ? (option.getAttribute('data-nama') || '') : '';
+                if (!nama) return;
+                if (!namaInput.value.trim() || namaInput.value === lastAuto) {
+                    namaInput.value = nama;
+                    lastAuto = nama;
+                }
+            });
+        }
+        bindRelation(odpSelect);
+        bindRelation(pelangganSelect);
+    })();
+</script>
