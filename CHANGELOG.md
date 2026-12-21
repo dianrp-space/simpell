@@ -6,6 +6,7 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ### QC PSB & Project
 
+- Pilihan Status di form tambah/edit sekarang berupa dropdown berisi Pending, Progress, dan Done, tidak perlu diketik manual.
 - Tabel QC PSB & Project sekarang punya filter di setiap kolom, pengurutan lewat judul kolom, dan hasil filter/pengurutan ikut dipakai saat Download Excel.
 
 ### Pendingan GGN & PM
