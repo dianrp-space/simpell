@@ -189,6 +189,7 @@ async function ensureSchema(sequelize) {
     }
     await widenTextColumn(sequelize, 'core_project_cores', 'sector');
     await widenTextColumn(sequelize, 'core_project_columns', 'sector');
+    await widenTextColumn(sequelize, 'core_project_tubes', 'sector');
 
     await sequelize.query(
         `CREATE TABLE IF NOT EXISTS sessions (

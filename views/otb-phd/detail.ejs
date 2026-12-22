@@ -196,10 +196,22 @@
                                             <td rowspan="<%= tube.cores.length %>"
                                                 class="odc-sticky-label px-2 py-4 border-r-2 border-gray-300 dark:border-gray-600 align-top text-center font-bold tracking-wider sticky left-0 z-20 uppercase text-lg"
                                                 style="background-color: <%= tubeHex %>; color: <%= tubeText %>;">
-                                                <div class="odc-follow sticky flex justify-center" style="top: var(--odc-head-h, 48px);">
-                                                    <div style="writing-mode: vertical-lr; transform: rotate(180deg);">
+                                                <div class="odc-follow sticky flex flex-col items-center justify-center gap-1" style="top: var(--odc-head-h, 48px);">
+                                                    <div class="leading-none" style="writing-mode: vertical-lr; transform: rotate(180deg);">
                                                         Tube <%= tube.tube_number %>
                                                     </div>
+                                                    <% if (tube.tujuan) { %>
+                                                        <div class="text-[10px] font-bold leading-tight text-center normal-case tracking-normal break-words max-w-[4.5rem]"
+                                                            title="<%= tube.tujuan %>">
+                                                            <%- formatText(tube.tujuan) %>
+                                                        </div>
+                                                    <% } %>
+                                                    <% if (tube.keterangan) { %>
+                                                        <div class="text-[9px] font-medium leading-tight text-center normal-case tracking-normal break-words max-w-[4.5rem] opacity-90"
+                                                            title="<%= tube.keterangan %>">
+                                                            <%- formatText(tube.keterangan) %>
+                                                        </div>
+                                                    <% } %>
                                                 </div>
                                             </td>
                                             <% } %>
@@ -358,13 +370,27 @@
                     <div
                         class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-200 dark:border-gray-700">
                         <!-- Tube Header -->
-                        <div class="px-4 py-3 flex items-center gap-3"
+                        <div class="px-4 py-3 flex items-start gap-3"
                             style="background-color: <%= tubeBg %>; color: <%= tubeText %>;">
-                            <span class="text-lg font-bold">Tube <%= tube.tube_number %></span>
-                            <span class="text-sm opacity-80">
-                                <%= tubeColor %>
-                            </span>
-                            <span class="ml-auto text-xs px-2 py-0.5 rounded-full"
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-lg font-bold">Tube <%= tube.tube_number %></span>
+                                    <span class="text-sm opacity-80">
+                                        <%= tubeColor %>
+                                    </span>
+                                </div>
+                                <% if (tube.tujuan) { %>
+                                    <div class="text-sm font-semibold leading-snug mt-1 break-words">
+                                        <%- formatText(tube.tujuan) %>
+                                    </div>
+                                <% } %>
+                                <% if (tube.keterangan) { %>
+                                    <div class="text-xs leading-snug mt-0.5 opacity-90 break-words">
+                                        <%- formatText(tube.keterangan) %>
+                                    </div>
+                                <% } %>
+                            </div>
+                            <span class="ml-auto shrink-0 text-xs px-2 py-0.5 rounded-full"
                                 style="background-color: rgba(255,255,255,0.2);">
                                 <%= tube.cores.length %> core
                             </span>

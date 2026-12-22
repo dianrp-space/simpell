@@ -5,7 +5,7 @@ const sequelize = require('../config/database');
 const { pageMeta } = require('../utils/paginate');
 const ExcelJS = require('exceljs');
 
-function createFiberCoreRouter({ Central, Core, Column, base, label }) {
+function createFiberCoreRouter({ Central, Core, Column, Tube, base, label }) {
     const router = express.Router();
     router.use((req, res, next) => {
         res.locals.fiberBase = base;
@@ -32,6 +32,83 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
             where: { sector: sectorName, central_id: centralId || null },
             order: [['sort_order', 'ASC'], ['id', 'ASC']]
         });
+    }
+
+    async function loadTubeMetaMap(sectorName) {
+        if (!Tube) return {};
+        const rows = await Tube.findAll({ where: { sector: sectorName } });
+        const map = {};
+        rows.forEach((row) => {
+            map[row.tube_number] = {
+                tujuan: row.tujuan || '',
+                keterangan: row.keterangan || ''
+            };
+        });
+        return map;
+    }
+
+    function parseTubeMetaEntries(body, maxTube) {
+        if (!Tube || !body) return null;
+        const tujuanMap = {};
+        const keteranganMap = {};
+        let hasMetaFields = false;
+        Object.keys(body).forEach((key) => {
+            const tujuanMatch = /^tube_tujuan_(\d+)$/.exec(key);
+            if (tujuanMatch) {
+                tujuanMap[tujuanMatch[1]] = body[key];
+                hasMetaFields = true;
+                return;
+            }
+            const keteranganMatch = /^tube_keterangan_(\d+)$/.exec(key);
+            if (keteranganMatch) {
+                keteranganMap[keteranganMatch[1]] = body[key];
+                hasMetaFields = true;
+            }
+        });
+        if (!hasMetaFields) return null;
+        const hasKey = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
+        const clean = (value, maxLength) => {
+            const raw = Array.isArray(value) ? value[0] : value;
+            return String(raw === undefined || raw === null ? '' : raw).trim().slice(0, maxLength);
+        };
+        const entries = [];
+        for (let t = 1; t <= maxTube; t++) {
+            const key = String(t);
+            if (!hasKey(tujuanMap, key) && !hasKey(keteranganMap, key)) continue;
+            entries.push({
+                tube_number: t,
+                tujuan: clean(tujuanMap[key], 255),
+                keterangan: clean(keteranganMap[key], 1000)
+            });
+        }
+        return entries;
+    }
+
+    async function syncTubeMeta({ sectorName, centralId, entries }) {
+        if (!Tube || !entries) return;
+        for (const entry of entries) {
+            const existing = await Tube.findOne({
+                where: { sector: sectorName, tube_number: entry.tube_number }
+            });
+            if (!entry.tujuan && !entry.keterangan) {
+                if (existing) await existing.destroy();
+                continue;
+            }
+            const values = {
+                central_id: centralId || (existing ? existing.central_id : null),
+                tujuan: entry.tujuan || null,
+                keterangan: entry.keterangan || null
+            };
+            if (existing) {
+                await existing.update(values);
+            } else {
+                await Tube.create({
+                    sector: sectorName,
+                    tube_number: entry.tube_number,
+                    ...values
+                });
+            }
+        }
     }
 
     // ==========================================
@@ -63,6 +140,14 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                 }]
             });
 
+            const tubeMetaMap = new Map();
+            if (Tube) {
+                const tubeRows = await Tube.findAll({ attributes: ['sector', 'tube_number', 'tujuan', 'keterangan'] });
+                tubeRows.forEach((tube) => {
+                    tubeMetaMap.set(JSON.stringify([tube.sector, tube.tube_number]), tube);
+                });
+            }
+
             const workbook = new ExcelJS.Workbook();
 
             for (const central of centrals) {
@@ -75,7 +160,7 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
 
                 const sheet = workbook.addWorksheet(sheetName);
 
-                sheet.columns = [
+                const sheetColumns = [
                     { header: 'Sector', key: 'sector', width: 15 },
                     { header: 'Tube', key: 'tube_number', width: 8 },
                     { header: 'Warna Tube', key: 'tube_color', width: 15 },
@@ -87,6 +172,13 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                     { header: 'Customer', key: 'customer', width: 20 },
                     { header: 'Keterangan', key: 'keterangan', width: 25 }
                 ];
+                if (Tube) {
+                    sheetColumns.push(
+                        { header: 'Tujuan Tube', key: 'tube_tujuan', width: 22 },
+                        { header: 'Keterangan Tube', key: 'tube_keterangan', width: 25 }
+                    );
+                }
+                sheet.columns = sheetColumns;
 
                 // Header style
                 sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -114,6 +206,7 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                             lastTube = core.tube_number;
                         }
 
+                        const tubeMeta = Tube ? tubeMetaMap.get(JSON.stringify([core.sector, core.tube_number])) : null;
                         const row = sheet.addRow({
                             sector: core.sector,
                             tube_number: core.tube_number,
@@ -124,7 +217,9 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                             description_core: core.description_core || '',
                             destination: core.destination || '',
                             customer: core.customer || '',
-                            keterangan: core.keterangan || ''
+                            keterangan: core.keterangan || '',
+                            tube_tujuan: tubeMeta ? (tubeMeta.tujuan || '') : '',
+                            tube_keterangan: tubeMeta ? (tubeMeta.keterangan || '') : ''
                         });
 
                         // Styling Group Columns (Sector & Tube Number background)
@@ -348,6 +443,7 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
         try {
             // Cascade delete is handled by database/sequelize if configured, 
             // but explicit delete is safer for verification
+            if (Tube) await Tube.destroy({ where: { central_id: req.params.id } });
             await Central.destroy({ where: { id: req.params.id } });
             req.flash('success_msg', 'Central dan data terkait berhasil dihapus');
             res.redirect(base);
@@ -372,6 +468,12 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                 title: label.createSectorTitle,
                 coreColors: CORE_COLORS,
                 statuses: STATUSES,
+                tubeRows: Array.from({ length: 4 }, (_, index) => ({
+                    tube_number: index + 1,
+                    tujuan: '',
+                    keterangan: ''
+                })),
+                tubeMetaEnabled: Boolean(Tube),
                 central
             });
         } catch (error) {
@@ -384,10 +486,14 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
         try {
             const sector = cleanSectorName(req.body.sector);
             const { tube_count, central_id } = req.body;
-            const tubeCountNum = parseInt(tube_count);
+            const tubeCountNum = parseInt(tube_count, 10);
 
             if (!sector) {
                 req.flash('error_msg', 'Nama sector wajib diisi');
+                return res.redirect(`${base}/central/${central_id}/sector/create`);
+            }
+            if (!Number.isInteger(tubeCountNum) || tubeCountNum < 1) {
+                req.flash('error_msg', 'Jumlah tube minimal 1');
                 return res.redirect(`${base}/central/${central_id}/sector/create`);
             }
 
@@ -415,6 +521,12 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
             }
 
             await Core.bulkCreate(cores);
+            const tubeEntries = parseTubeMetaEntries(req.body, tubeCountNum);
+            await syncTubeMeta({
+                sectorName: sector,
+                centralId: Number(central_id) || null,
+                entries: tubeEntries
+            });
 
             req.flash('success_msg', `Sector "${sector}" berhasil dibuat`);
             res.redirect(`${base}/central/${central_id}`);
@@ -452,13 +564,16 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
             }
 
             // Group by tube
-            // Group by tube
+            const tubeMetaMap = await loadTubeMetaMap(sectorName);
             const tubesMap = {};
             cores.forEach(core => {
                 if (!tubesMap[core.tube_number]) {
+                    const meta = tubeMetaMap[core.tube_number] || {};
                     tubesMap[core.tube_number] = {
                         tube_number: core.tube_number,
                         tube_color: core.tube_color,
+                        tujuan: meta.tujuan || '',
+                        keterangan: meta.keterangan || '',
                         cores: []
                     };
                 }
@@ -474,7 +589,8 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                 totalCores: cores.length,
                 central,
                 coreColors: CORE_COLORS,
-                statuses: STATUSES
+                statuses: STATUSES,
+                tubeMetaEnabled: Boolean(Tube)
             };
             if (Column) {
                 viewData.customColumns = (await columnsFor(Column, sectorName, centralId)).map((column) => column.toJSON());
@@ -562,17 +678,28 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
             const sectorName = decodeURIComponent(req.params.sectorName);
 
             // Get current max tube number
+            const tubeMetaMap = await loadTubeMetaMap(sectorName);
             const maxTube = await Core.max('tube_number', {
                 where: { sector: sectorName }
             });
-
-            // Get central ID for cancel button redirect ? 
-            // We can just redirect to detail or central list.
+            const currentTubeCount = maxTube || 0;
+            const tubeRows = [];
+            for (let t = 1; t <= currentTubeCount; t++) {
+                const meta = tubeMetaMap[t] || {};
+                tubeRows.push({
+                    tube_number: t,
+                    tujuan: meta.tujuan || '',
+                    keterangan: meta.keterangan || ''
+                });
+            }
 
             res.render('otb-phd/sector-edit', {
                 title: label.editSectorTitle,
                 sectorName,
-                currentTubeCount: maxTube || 0,
+                currentTubeCount,
+                tubeRows,
+                tubeMetaEnabled: Boolean(Tube),
+                coreColors: CORE_COLORS,
                 returnTo: req.query.return_to
             });
         } catch (error) {
@@ -587,10 +714,14 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
             const oldSectorName = decodeURIComponent(req.params.sectorName);
             const newSectorName = cleanSectorName(req.body.newSectorName);
             const { tube_count } = req.body;
-            const newTubeCount = parseInt(tube_count);
+            const newTubeCount = parseInt(tube_count, 10);
 
             if (!newSectorName) {
                 req.flash('error_msg', 'Nama sector wajib diisi');
+                return res.redirect(`${base}/sector/${encodeURIComponent(oldSectorName)}/edit`);
+            }
+            if (!Number.isInteger(newTubeCount) || newTubeCount < 1) {
+                req.flash('error_msg', 'Jumlah tube minimal 1');
                 return res.redirect(`${base}/sector/${encodeURIComponent(oldSectorName)}/edit`);
             }
 
@@ -610,6 +741,12 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                 );
                 if (Column) {
                     await Column.update(
+                        { sector: newSectorName },
+                        { where: { sector: oldSectorName } }
+                    );
+                }
+                if (Tube) {
+                    await Tube.update(
                         { sector: newSectorName },
                         { where: { sector: oldSectorName } }
                     );
@@ -674,6 +811,14 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                         tube_number: { [Op.gt]: newTubeCount }
                     }
                 });
+                if (Tube) {
+                    await Tube.destroy({
+                        where: {
+                            sector: currentSectorName,
+                            tube_number: { [Op.gt]: newTubeCount }
+                        }
+                    });
+                }
                 req.flash('success_msg', 'Sector berhasil diperbarui dan tube dikurangi');
             } else {
                 if (oldSectorName !== newSectorName) {
@@ -682,6 +827,13 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
                     req.flash('info_msg', 'Tidak ada perubahan');
                 }
             }
+
+            const tubeEntries = parseTubeMetaEntries(req.body, newTubeCount);
+            await syncTubeMeta({
+                sectorName: currentSectorName,
+                centralId,
+                entries: tubeEntries
+            });
 
             // Redirect logic
             let returnTo = req.query.return_to;
@@ -720,6 +872,7 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
 
             await Core.destroy({ where: { sector: sectorName } });
             if (Column) await Column.destroy({ where: { sector: sectorName } });
+            if (Tube) await Tube.destroy({ where: { sector: sectorName } });
             req.flash('success_msg', `Sector "${sectorName}" berhasil dihapus`);
 
             if (centralId) {
@@ -817,11 +970,22 @@ function createFiberCoreRouter({ Central, Core, Column, base, label }) {
             req.flash('success_msg', 'Core berhasil dihapus');
 
             if (sectorName) {
+                if (Tube) {
+                    const tubeRemaining = await Core.count({
+                        where: { sector: sectorName, tube_number: core.tube_number }
+                    });
+                    if (tubeRemaining === 0) {
+                        await Tube.destroy({
+                            where: { sector: sectorName, tube_number: core.tube_number }
+                        });
+                    }
+                }
                 // Check if any cores left in this sector
                 const remaining = await Core.count({ where: { sector: sectorName } });
                 if (remaining > 0) {
                     res.redirect(`${base}/sector/${encodeURIComponent(sectorName)}`);
                 } else {
+                    if (Tube) await Tube.destroy({ where: { sector: sectorName } });
                     res.redirect(base);
                 }
             } else {

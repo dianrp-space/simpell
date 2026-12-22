@@ -50,7 +50,7 @@ try {
     const dataOdpRoutes = require('./routes/data-odp');
     const aksesThirdPartyRoutes = require('./routes/akses-third-party');
     const { createFiberCoreRouter } = require('./routes/fiber-core');
-    const { OtbCentral, OtbPhd, CoreProjectCentral, CoreProjectCore, CoreProjectColumn } = require('./models');
+    const { OtbCentral, OtbPhd, CoreProjectCentral, CoreProjectCore, CoreProjectColumn, CoreProjectTube } = require('./models');
     const otbPhdRoutes = createFiberCoreRouter({
         Central: OtbCentral,
         Core: OtbPhd,
@@ -71,6 +71,7 @@ try {
         Central: CoreProjectCentral,
         Core: CoreProjectCore,
         Column: CoreProjectColumn,
+        Tube: CoreProjectTube,
         base: '/data-core-project',
         label: {
             listTitle: 'Data Core Project - SIMPELL',

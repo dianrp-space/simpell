@@ -1,0 +1,169 @@
+<%
+    const tubeColorNames = (typeof coreColors !== 'undefined' && Array.isArray(coreColors) && coreColors.length)
+        ? coreColors
+        : ['Blue', 'Orange', 'Green', 'Brown', 'Gray', 'White', 'Red', 'Black', 'Yellow', 'Purple', 'Pink', 'Aqua'];
+    const tubeColorHexMap = {
+        'Blue': '#0000FF', 'Orange': '#FF8C00', 'Green': '#008000', 'Brown': '#8B4513',
+        'Gray': '#808080', 'White': '#FFFFFF', 'Red': '#FF0000', 'Black': '#000000',
+        'Yellow': '#FFD700', 'Purple': '#800080', 'Pink': '#FF69B4', 'Aqua': '#00FFFF'
+    };
+    const tubeMetaRows = (typeof tubeRows !== 'undefined' && Array.isArray(tubeRows)) ? tubeRows : [];
+    const tubeLightTextColors = ['White', 'Yellow', 'Aqua', 'Pink', 'Green'];
+%>
+<div id="tubeMetaSection" class="md:col-span-2">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tujuan per Tube</label>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+                Atur tujuan / label untuk tiap tube. Contoh: Tube 1–4 → SAMBAU, Tube 5–8 → HH NDP.
+            </p>
+        </div>
+        <span class="inline-flex items-center gap-1 self-start rounded-full bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+            Total <span id="tubeMetaCountLabel"><%= tubeMetaRows.length %></span> Tube
+        </span>
+    </div>
+
+    <div id="tubeMetaRows" class="space-y-2">
+        <% tubeMetaRows.forEach(function (row, index) { %>
+            <% const tubeNumber = row.tube_number || (index + 1); %>
+            <% const colorName = tubeColorNames[(tubeNumber - 1) % tubeColorNames.length]; %>
+            <% const bgColor = tubeColorHexMap[colorName] || '#808080'; %>
+            <% const textColor = tubeLightTextColors.includes(colorName) ? '#000000' : '#FFFFFF'; %>
+            <div class="tube-meta-row grid grid-cols-1 sm:grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
+                data-tube-number="<%= tubeNumber %>" data-tube-color="<%= colorName %>">
+                <div class="flex items-center gap-2">
+                    <span class="tube-meta-badge inline-flex items-center justify-center min-w-[58px] px-2 py-1 rounded-md text-xs font-bold"
+                        style="background-color: <%= bgColor %>; color: <%= textColor %>;">Tube <%= tubeNumber %></span>
+                </div>
+                <div>
+                    <label class="sr-only" for="tube_tujuan_<%= tubeNumber %>">Tujuan Tube <%= tubeNumber %></label>
+                    <input type="text" id="tube_tujuan_<%= tubeNumber %>" data-tube-field="tujuan"
+                        name="tube_tujuan_<%= tubeNumber %>" value="<%= row.tujuan || '' %>" maxlength="255"
+                        placeholder="Tujuan (mis. HH NDP / SAMBAU)"
+                        class="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="sr-only" for="tube_keterangan_<%= tubeNumber %>">Tray / Keterangan Tube <%= tubeNumber %></label>
+                    <input type="text" id="tube_keterangan_<%= tubeNumber %>" data-tube-field="keterangan"
+                        name="tube_keterangan_<%= tubeNumber %>" value="<%= row.keterangan || '' %>" maxlength="500"
+                        placeholder="Tray / keterangan (opsional)"
+                        class="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+            </div>
+        <% }); %>
+    </div>
+
+    <template id="tubeMetaRowTemplate">
+        <div class="tube-meta-row grid grid-cols-1 sm:grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
+            data-tube-number="" data-tube-color="">
+            <div class="flex items-center gap-2">
+                <span class="tube-meta-badge inline-flex items-center justify-center min-w-[58px] px-2 py-1 rounded-md text-xs font-bold"></span>
+            </div>
+            <div>
+                <label class="sr-only" for="">Tujuan Tube</label>
+                <input type="text" data-tube-field="tujuan" value="" maxlength="255"
+                    placeholder="Tujuan (mis. HH NDP / SAMBAU)"
+                    class="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="sr-only" for="">Tray / Keterangan Tube</label>
+                <input type="text" data-tube-field="keterangan" value="" maxlength="500"
+                    placeholder="Tray / keterangan (opsional)"
+                    class="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+        </div>
+    </template>
+
+    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        Daftar tube menyesuaikan otomatis saat Jumlah Tube diubah. Kosongkan Tujuan dan Tray/Keterangan untuk menghapus label tube.
+    </p>
+</div>
+
+<script>
+    (function () {
+        const section = document.getElementById('tubeMetaSection');
+        if (!section) return;
+        const form = section.closest('form');
+        const countInput = form ? form.querySelector('[name="tube_count"]') : null;
+        const container = document.getElementById('tubeMetaRows');
+        const template = document.getElementById('tubeMetaRowTemplate');
+        const countLabel = document.getElementById('tubeMetaCountLabel');
+        if (!container || !template) return;
+
+        const palette = <%- JSON.stringify(tubeColorNames).replace(/</g, '\\u003c') %>;
+        const hexMap = <%- JSON.stringify(tubeColorHexMap).replace(/</g, '\\u003c') %>;
+        const lightTextColors = ['White', 'Yellow', 'Aqua', 'Pink', 'Green'];
+
+        function colorNameFor(tubeNumber) {
+            return palette[(tubeNumber - 1) % palette.length] || 'Gray';
+        }
+
+        function readCurrentValues() {
+            const values = {};
+            container.querySelectorAll('.tube-meta-row').forEach(function (row) {
+                const tubeNumber = Number(row.getAttribute('data-tube-number'));
+                if (!tubeNumber) return;
+                const tujuanInput = row.querySelector('[data-tube-field="tujuan"]');
+                const keteranganInput = row.querySelector('[data-tube-field="keterangan"]');
+                values[tubeNumber] = {
+                    tujuan: tujuanInput ? tujuanInput.value : '',
+                    keterangan: keteranganInput ? keteranganInput.value : ''
+                };
+            });
+            return values;
+        }
+
+        function buildRow(tubeNumber, values) {
+            const fragment = template.content.cloneNode(true);
+            const row = fragment.querySelector('.tube-meta-row');
+            const colorName = colorNameFor(tubeNumber);
+            row.setAttribute('data-tube-number', String(tubeNumber));
+            row.setAttribute('data-tube-color', colorName);
+
+            const badge = row.querySelector('.tube-meta-badge');
+            badge.textContent = 'Tube ' + tubeNumber;
+            badge.style.backgroundColor = hexMap[colorName] || '#808080';
+            badge.style.color = lightTextColors.includes(colorName) ? '#000000' : '#FFFFFF';
+
+            const tujuanInput = row.querySelector('[data-tube-field="tujuan"]');
+            tujuanInput.id = 'tube_tujuan_' + tubeNumber;
+            tujuanInput.name = 'tube_tujuan_' + tubeNumber;
+            tujuanInput.value = values.tujuan || '';
+
+            const keteranganInput = row.querySelector('[data-tube-field="keterangan"]');
+            keteranganInput.id = 'tube_keterangan_' + tubeNumber;
+            keteranganInput.name = 'tube_keterangan_' + tubeNumber;
+            keteranganInput.value = values.keterangan || '';
+
+            const labels = row.querySelectorAll('label');
+            if (labels[0]) {
+                labels[0].setAttribute('for', tujuanInput.id);
+                labels[0].textContent = 'Tujuan Tube ' + tubeNumber;
+            }
+            if (labels[1]) {
+                labels[1].setAttribute('for', keteranganInput.id);
+                labels[1].textContent = 'Tray / Keterangan Tube ' + tubeNumber;
+            }
+
+            return fragment;
+        }
+
+        function renderRows() {
+            if (!countInput) return;
+            const rawCount = parseInt(countInput.value, 10);
+            const tubeCount = Number.isInteger(rawCount) && rawCount > 0 ? rawCount : 1;
+            const currentValues = readCurrentValues();
+            container.innerHTML = '';
+            for (let tubeNumber = 1; tubeNumber <= tubeCount; tubeNumber++) {
+                container.appendChild(buildRow(tubeNumber, currentValues[tubeNumber] || {}));
+            }
+            if (countLabel) countLabel.textContent = tubeCount;
+        }
+
+        if (countInput) {
+            countInput.addEventListener('input', renderRows);
+            countInput.addEventListener('change', renderRows);
+        }
+        renderRows();
+    })();
+</script>

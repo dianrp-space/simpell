@@ -22,6 +22,7 @@ const OtbPhd = require('./OtbPhd');
 const CoreProjectCentral = require('./CoreProjectCentral');
 const CoreProjectCore = require('./CoreProjectCore');
 const CoreProjectColumn = require('./CoreProjectColumn');
+const CoreProjectTube = require('./CoreProjectTube');
 const PendingGgn = require('./PendingGgn');
 const QcPsb = require('./QcPsb');
 const MsFo = require('./MsFo');
@@ -104,6 +105,15 @@ CoreProjectCentral.hasMany(CoreProjectCore, {
     onDelete: 'CASCADE'
 });
 CoreProjectCore.belongsTo(CoreProjectCentral, {
+    foreignKey: 'central_id',
+    as: 'central'
+});
+CoreProjectCentral.hasMany(CoreProjectTube, {
+    foreignKey: 'central_id',
+    as: 'tubes',
+    onDelete: 'CASCADE'
+});
+CoreProjectTube.belongsTo(CoreProjectCentral, {
     foreignKey: 'central_id',
     as: 'central'
 });
@@ -267,6 +277,7 @@ module.exports = {
     CoreProjectCentral,
     CoreProjectCore,
     CoreProjectColumn,
+    CoreProjectTube,
     PendingGgn,
     QcPsb,
     MsFo,

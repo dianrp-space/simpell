@@ -52,6 +52,9 @@
                         <option value="12">12 Tube (144 Core)</option>
                     </select>
                 </div>
+                <% if (typeof tubeMetaEnabled !== 'undefined' && tubeMetaEnabled) { %>
+                    <%- include('tube-meta-editor') %>
+                <% } %>
             </div>
 
             <!-- Info Box -->

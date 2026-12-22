@@ -44,6 +44,9 @@
                         Active/Bad/Cut/Alokasi dan data lainnya).
                     </p>
                 </div>
+                <% if (typeof tubeMetaEnabled !== 'undefined' && tubeMetaEnabled) { %>
+                    <%- include('tube-meta-editor') %>
+                <% } %>
             </div>
 
             <!-- Submit -->

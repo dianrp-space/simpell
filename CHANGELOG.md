@@ -13,6 +13,8 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 ### Data Core Project
 
 - Setelah menyimpan/edit data (termasuk edit sel di bagian bawah tabel Sector maupun kembali dari halaman edit core/sector), posisi scroll halaman dan tabel tetap dipertahankan sehingga tidak melompat ke atas lagi.
+- Jumlah Tube di Data Core Project sekarang bisa diatur per tube dengan tujuan/label serta tray/keterangan sendiri (mis. Tube 1–4 → SAMBAU, Tube 5–8 → HH NDP) saat membuat maupun mengedit Sector.
+- Label tujuan dan keterangan per tube tampil di halaman detail Sector (desktop dan mobile) serta ikut diekspor ke Excel. Perubahan nama/jumlah/hapus Sector otomatis menjaga atau membersihkan metadata tube terkait.
 
 ## 2026-12-21
 
