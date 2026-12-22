@@ -4,6 +4,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 
 ## 2026-12-22
 
+### Zona waktu
+
+- Aplikasi sekarang memakai zona waktu WIB (`Asia/Jakarta`, GMT+7) secara default meskipun zona waktu OS server memakai GMT+8. Default ini bisa diubah lewat variabel `TZ` di `.env`, sedangkan koneksi database tetap memakai `+07:00`.
+
 ### Data Spliter
 
 - Setiap node root (OLT/root lain) sekarang punya canvas topologi sendiri dan dapat dipilih lewat tab root di atas kanvas. Tiap canvas menyimpan posisi pan/zoom-nya masing-masing.

@@ -11,6 +11,9 @@ const logHostingError = (error) => {
 try {
     // Paksa pembacaan .env menggunakan path absolut
     require('dotenv').config({ path: path.join(__dirname, '.env') });
+    // Default zona waktu aplikasi WIB (GMT+7) walau OS server memakai zona lain.
+    // Bisa diubah lewat TZ di .env bila memang diperlukan.
+    if (!process.env.TZ) process.env.TZ = 'Asia/Jakarta';
     const express = require('express');
     const expressLayouts = require('express-ejs-layouts');
     const session = require('express-session');

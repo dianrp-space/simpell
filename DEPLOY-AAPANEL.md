@@ -39,6 +39,8 @@ cp .env.example .env
 
 Edit `.env`. Arti tiap variabel ada di `.env.example`. `APP_URL` harus sama dengan domain yang dipakai, termasuk `https://`.
 
+Aplikasi memakai zona waktu WIB (`Asia/Jakarta`, GMT+7) secara default, termasuk saat OS VPS memakai zona waktu lain. Untuk mengubahnya, isi `TZ=Asia/Jakarta` (atau zona lain) di `.env`, lalu restart proses dengan `pm2 restart simpell --update-env`.
+
 `SMTP_HOST`, `SMTP_USER`, dan `SMTP_PASS` hanya untuk email persetujuan akun dan reset password. Host-nya bebas, termasuk SMTP domain sendiri. Login tetap bisa dipakai kalau ketiganya kosong.
 
 Untuk pindah server, unduh cadangan dari menu **Backup & Restore** di portal admin. File `.env` tidak ada di dalam arsip. Di server baru, isi `.env`, jalankan aplikasi, masuk sebagai admin, lalu pulihkan file cadangan dari menu yang sama.
