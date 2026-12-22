@@ -285,7 +285,9 @@ body.spliter-fullscreen-open {
 }
 
 .spliter-viewport.is-panning,
-.spliter-viewport.is-panning * {
+.spliter-viewport.is-panning *,
+.spliter-viewport.is-dragging-node,
+.spliter-viewport.is-dragging-node * {
     cursor: grabbing !important;
 }
 
@@ -372,7 +374,7 @@ body.spliter-fullscreen-open {
     border-radius: 14px;
     background: #fff;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-    cursor: pointer;
+    cursor: grab;
     pointer-events: auto;
     transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
     z-index: 2;
@@ -410,6 +412,19 @@ body.spliter-fullscreen-open {
 .spliter-node.is-dimmed {
     opacity: 0.28;
     filter: grayscale(0.35);
+}
+
+.spliter-node.is-dragging,
+.spliter-node.is-dragging:hover {
+    cursor: grabbing;
+    transition: none;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    z-index: 5;
+}
+
+.dark .spliter-node.is-dragging,
+.dark .spliter-node.is-dragging:hover {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
 .spliter-node-head {

@@ -33,6 +33,7 @@
     const zoomFitBtn = document.getElementById('spliterZoomFit');
     const expandAllBtn = document.getElementById('spliterExpandAll');
     const collapseAllBtn = document.getElementById('spliterCollapseAll');
+    const resetPositionsBtn = document.getElementById('spliterResetPositions');
     const fullscreenBtn = document.getElementById('spliterFullscreenBtn');
     const drawer = document.getElementById('spliterDrawer');
     const drawerContent = document.getElementById('spliterDrawerContent');
@@ -69,6 +70,53 @@
     let orientation = readSavedOrientation();
     if (orientationSelect) orientationSelect.value = orientation;
     if (viewport) viewport.setAttribute('data-orientation', orientation);
+
+    const POSITION_STORAGE_KEY = 'simpell-spliter-node-positions';
+
+    function readSavedPositions() {
+        try {
+            const raw = window.localStorage && window.localStorage.getItem(POSITION_STORAGE_KEY);
+            if (!raw) return {};
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+            return parsed;
+        } catch (error) {
+            return {};
+        }
+    }
+    let manualPositions = readSavedPositions();
+
+    function savedPositionFor(nodeId) {
+        const map = manualPositions[orientation];
+        if (!map || typeof map !== 'object') return null;
+        const position = map[String(nodeId)];
+        if (!position) return null;
+        const x = Number(position.x);
+        const y = Number(position.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        return { x: Math.max(0, x), y: Math.max(0, y) };
+    }
+
+    function saveNodePosition(nodeId, x, y) {
+        if (!manualPositions[orientation] || typeof manualPositions[orientation] !== 'object') {
+            manualPositions[orientation] = {};
+        }
+        manualPositions[orientation][String(nodeId)] = { x: Math.round(x), y: Math.round(y) };
+        try {
+            if (window.localStorage) window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(manualPositions));
+        } catch (error) {
+            // Abaikan bila storage tidak tersedia.
+        }
+    }
+
+    function clearSavedPositions() {
+        delete manualPositions[orientation];
+        try {
+            if (window.localStorage) window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(manualPositions));
+        } catch (error) {
+            // Abaikan bila storage tidak tersedia.
+        }
+    }
 
     const byId = new Map();
     rawNodes.forEach((raw) => {
@@ -190,6 +238,7 @@
     let matchIds = new Set();
     let keepIds = new Set();
     const layout = { width: 0, height: 0 };
+    let currentVisibleNodes = [];
 
     function createViewState() {
         return { scale: 1, tx: 0, ty: 0, fitted: false };
@@ -282,6 +331,11 @@
         } else {
             node._x = crossPos;
             node._y = PADDING + node._depth * (H + LEVEL_GAP);
+        }
+        const manual = savedPositionFor(node.id);
+        if (manual) {
+            node._x = manual.x;
+            node._y = manual.y;
         }
     }
 
@@ -523,6 +577,7 @@
         renderTabs();
         const root = currentRoot();
         if (!root) {
+            currentVisibleNodes = [];
             stage.style.width = '0px';
             stage.style.height = '0px';
             edgesEl.innerHTML = '';
@@ -535,16 +590,25 @@
         place(root, PADDING);
         const visible = [];
         collectVisible(root, visible);
+        currentVisibleNodes = visible;
 
         const depthSize = orientation === 'horizontal' ? W : H;
         const depthTotal = PADDING * 2 + acc.maxDepth * (depthSize + LEVEL_GAP) + depthSize;
         const crossTotal = PADDING * 2 + root._subtreeSpan;
-        const width = orientation === 'horizontal'
+        const autoWidth = orientation === 'horizontal'
             ? Math.max(W + PADDING * 2, depthTotal)
             : Math.max(W + PADDING * 2, crossTotal);
-        const height = orientation === 'horizontal'
+        const autoHeight = orientation === 'horizontal'
             ? Math.max(H + PADDING * 2, crossTotal)
             : Math.max(H + PADDING * 2, depthTotal);
+        let maxRight = 0;
+        let maxBottom = 0;
+        visible.forEach((node) => {
+            maxRight = Math.max(maxRight, node._x + W);
+            maxBottom = Math.max(maxBottom, node._y + H);
+        });
+        const width = Math.max(autoWidth, maxRight + PADDING);
+        const height = Math.max(autoHeight, maxBottom + PADDING);
         layout.width = width;
         layout.height = height;
 
@@ -841,8 +905,9 @@
     }
     if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
 
-    // Pan diagram (bisa dimulai dari area kosong maupun dari kartu node)
+    // Geser kartu node & pan kanvas
     let dragState = null;
+    let nodeDragState = null;
     const DRAG_THRESHOLD = 4;
     viewport.addEventListener('click', (event) => {
         if (!suppressClick) return;
@@ -850,11 +915,44 @@
         event.preventDefault();
         event.stopPropagation();
     }, true);
+    function capturePointer(state, event) {
+        if (state.captured) return;
+        try {
+            viewport.setPointerCapture(event.pointerId);
+            state.captured = true;
+        } catch (error) {
+            // Lanjutkan drag tanpa pointer capture.
+        }
+    }
+    function releasePointer(state) {
+        if (!state.captured) return;
+        try { viewport.releasePointerCapture(state.pointerId); } catch (error) { /* ignore */ }
+    }
     viewport.addEventListener('pointerdown', (event) => {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         const target = event.target;
-        if (target && target.closest && target.closest('.spliter-zoom-controls, button, a, input, select, textarea')) return;
+        if (!target || !target.closest) return;
+        if (target.closest('.spliter-zoom-controls, button, a, input, select, textarea')) return;
         suppressClick = false;
+
+        const card = target.closest('.spliter-node[data-node-id]');
+        if (card) {
+            const node = byId.get(Number(card.getAttribute('data-node-id')));
+            if (!node) return;
+            nodeDragState = {
+                pointerId: event.pointerId,
+                node,
+                card,
+                startX: event.clientX,
+                startY: event.clientY,
+                startNodeX: node._x,
+                startNodeY: node._y,
+                moved: false,
+                captured: false
+            };
+            return;
+        }
+
         dragState = {
             pointerId: event.pointerId,
             startX: event.clientX,
@@ -866,6 +964,26 @@
         };
     });
     viewport.addEventListener('pointermove', (event) => {
+        if (nodeDragState && nodeDragState.pointerId === event.pointerId) {
+            const state = nodeDragState;
+            const dx = event.clientX - state.startX;
+            const dy = event.clientY - state.startY;
+            if (!state.moved) {
+                if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+                state.moved = true;
+                viewport.classList.add('is-dragging-node');
+                state.card.classList.add('is-dragging');
+                capturePointer(state, event);
+            }
+            const scale = transform.scale || 1;
+            state.node._x = Math.max(0, state.startNodeX + dx / scale);
+            state.node._y = Math.max(0, state.startNodeY + dy / scale);
+            state.card.style.left = state.node._x + 'px';
+            state.card.style.top = state.node._y + 'px';
+            renderEdges(currentVisibleNodes);
+            return;
+        }
+
         if (!dragState || dragState.pointerId !== event.pointerId) return;
         const dx = event.clientX - dragState.startX;
         const dy = event.clientY - dragState.startY;
@@ -873,12 +991,7 @@
             if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
             dragState.moved = true;
             viewport.classList.add('is-panning');
-            try {
-                viewport.setPointerCapture(event.pointerId);
-                dragState.captured = true;
-            } catch (error) {
-                // Lanjutkan drag tanpa pointer capture.
-            }
+            capturePointer(dragState, event);
         }
         transform.tx = dragState.startTx + dx;
         transform.ty = dragState.startTy + dy;
@@ -886,8 +999,19 @@
         applyTransform();
     });
     function stopDrag(event) {
-        if (!dragState) return;
-        if (event && dragState.pointerId !== event.pointerId) return;
+        if (nodeDragState && (!event || nodeDragState.pointerId === event.pointerId)) {
+            const state = nodeDragState;
+            nodeDragState = null;
+            viewport.classList.remove('is-dragging-node');
+            if (state.card) state.card.classList.remove('is-dragging');
+            releasePointer(state);
+            if (state.moved) {
+                suppressClick = true;
+                saveNodePosition(state.node.id, state.node._x, state.node._y);
+                renderDiagram();
+            }
+        }
+        if (!dragState || (event && dragState.pointerId !== event.pointerId)) return;
         const pointerId = dragState.pointerId;
         const captured = dragState.captured;
         if (dragState.moved) suppressClick = true;
@@ -984,6 +1108,16 @@
                 if (node.children.length) collapsed.add(node.id);
                 else collapsed.delete(node.id);
             });
+            renderDiagram();
+            fitView();
+        });
+    }
+    if (resetPositionsBtn) {
+        resetPositionsBtn.addEventListener('click', () => {
+            clearSavedPositions();
+            transform = createViewState();
+            viewStates.clear();
+            if (activeRootId != null) viewStates.set(activeRootId, transform);
             renderDiagram();
             fitView();
         });

@@ -7,7 +7,8 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 ### Data Spliter
 
 - Setiap node root (OLT/root lain) sekarang punya canvas topologi sendiri dan dapat dipilih lewat tab root di atas kanvas. Tiap canvas menyimpan posisi pan/zoom-nya masing-masing.
-- Kanvas bisa digeser bebas dengan drag dari area kosong maupun dari kartu node (klik tetap membuka detail), dan kontrol zoom (zoom in, zoom out, fit) dipindahkan ke pojok kanan atas kanvas.
+- Kanvas bisa digeser bebas dengan drag dari area kosong, dan kontrol zoom (zoom in, zoom out, fit) dipindahkan ke pojok kanan atas kanvas.
+- Kartu node bisa digeser satu per satu untuk mengatur ulang posisi topologi; garis koneksi dan label port ikut menyesuaikan. Posisi manual tersimpan di browser per arah diagram dan bisa dikembalikan lewat tombol Reset Posisi.
 - Tersedia pilihan arah tampilan diagram Vertikal (atas ke bawah, default) atau Horizontal (kiri ke kanan). Pilihan arah tersimpan di browser dan diterapkan ke semua tab root.
 - Pencarian/filter menampilkan jumlah node cocok per tab root dan otomatis membuka root yang memiliki hasil bila root aktif tidak cocok. Tombol Buka Semua/Ringkas berlaku untuk root aktif.
 
