@@ -151,7 +151,7 @@
             <!-- Desktop Table with Tube Rowspan -->
             <div
                 class="hidden md:block bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm">
-                <div id="otbCoreMatrix" class="overflow-auto max-h-[80vh] relative">
+                <div id="otbCoreMatrix" class="overflow-auto max-h-[80vh] relative" data-scroll-keep>
                     <table class="w-full text-sm border-collapse">
                         <thead class="sticky top-0 z-50 bg-white dark:bg-gray-800 shadow-md">
                             <tr
@@ -588,3 +588,5 @@
             window.addEventListener('resize', syncOtbHeaderHeight);
         });
     </script>
+
+<script src="/js/scroll-keeper.js"></script>

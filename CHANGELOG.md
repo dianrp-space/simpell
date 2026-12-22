@@ -10,6 +10,10 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Kanvas bisa digeser bebas dengan drag, dan kontrol zoom (zoom in, zoom out, fit) dipindahkan ke pojok kanan atas kanvas.
 - Pencarian/filter menampilkan jumlah node cocok per tab root dan otomatis membuka root yang memiliki hasil bila root aktif tidak cocok. Tombol Buka Semua/Ringkas berlaku untuk root aktif.
 
+### Data Core Project
+
+- Setelah menyimpan/edit data (termasuk edit sel di bagian bawah tabel Sector maupun kembali dari halaman edit core/sector), posisi scroll halaman dan tabel tetap dipertahankan sehingga tidak melompat ke atas lagi.
+
 ## 2026-12-21
 
 ### Data Spliter
