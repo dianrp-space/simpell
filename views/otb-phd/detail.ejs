@@ -148,6 +148,32 @@
                 </div>
             </div>
 
+            <% if (isEditor && extraColumns.length) { %>
+            <div class="md:hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+                <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-3">Kelola Kolom Tambahan</p>
+                <div class="space-y-2">
+                    <% extraColumns.forEach(function (column) { %>
+                        <div class="flex items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 p-2">
+                            <button type="button" data-column-id="<%= column.id %>" data-column-name="<%= column.name %>"
+                                onclick="openColumnRenameModal(this.dataset.columnId, this.dataset.columnName)"
+                                class="min-w-0 flex-1 text-left text-sm font-medium text-gray-900 dark:text-white truncate hover:underline"
+                                title="Edit nama kolom" aria-label="Edit nama kolom <%= column.name %>">
+                                <%= column.name %>
+                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-column-id="<%= column.id %>" data-column-name="<%= column.name %>"
+                                    onclick="openColumnRenameModal(this.dataset.columnId, this.dataset.columnName)"
+                                    class="px-2 py-1 text-xs font-medium rounded-md bg-blue-600 hover:bg-blue-700 text-white">Edit</button>
+                                <form action="<%= fiberBase %>/sector/<%= encodeURIComponent(sectorName) %>/columns/<%= column.id %>?_method=DELETE" method="POST" class="inline" onsubmit="return confirmSubmit(this, 'Hapus kolom <%= column.name %>?')">
+                                    <button type="submit" class="px-2 py-1 text-xs font-medium rounded-md bg-red-500 hover:bg-red-600 text-white">Hapus</button>
+                                </form>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+            <% } %>
+
             <!-- Desktop Table with Tube Rowspan -->
             <div
                 class="hidden md:block bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm">
@@ -164,22 +190,21 @@
                                 <th class="p-3 text-left border-r border-blue-500">Customer</th>
                                 <th class="p-3 text-left border-r border-blue-500">Keterangan</th>
                                 <% extraColumns.forEach(function (column) { %>
-                                    <th class="p-3 text-left border-r border-blue-500 min-w-[140px]">
-                                        <div class="flex items-center justify-between gap-2 normal-case">
-                                            <span><%= column.name %></span>
+                                    <th class="p-3 text-left border-r border-blue-500 min-w-[170px]">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 normal-case">
+                                            <button type="button" data-column-id="<%= column.id %>" data-column-name="<%= column.name %>"
+                                                onclick="openColumnRenameModal(this.dataset.columnId, this.dataset.columnName)"
+                                                class="text-left font-semibold hover:underline underline-offset-2"
+                                                title="Klik untuk edit nama kolom" aria-label="Edit nama kolom <%= column.name %>">
+                                                <%= column.name %>
+                                            </button>
                                             <% if (isEditor) { %>
-                                                <div class="flex items-center gap-1.5">
+                                                <div class="flex items-center gap-1 shrink-0">
                                                     <button type="button" data-column-id="<%= column.id %>" data-column-name="<%= column.name %>"
                                                         onclick="openColumnRenameModal(this.dataset.columnId, this.dataset.columnName)"
-                                                        class="text-white/80 hover:text-white" title="Edit nama kolom" aria-label="Edit nama kolom <%= column.name %>">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z">
-                                                            </path>
-                                                        </svg>
-                                                    </button>
+                                                        class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25" title="Edit nama kolom" aria-label="Edit nama kolom <%= column.name %>">Edit</button>
                                                     <form action="<%= fiberBase %>/sector/<%= encodeURIComponent(sectorName) %>/columns/<%= column.id %>?_method=DELETE" method="POST" class="inline" onsubmit="return confirmSubmit(this, 'Hapus kolom <%= column.name %>?')">
-                                                        <button type="submit" class="text-white/80 hover:text-white" title="Hapus kolom" aria-label="Hapus kolom <%= column.name %>">×</button>
+                                                        <button type="submit" class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 hover:bg-red-500" title="Hapus kolom" aria-label="Hapus kolom <%= column.name %>">Hapus</button>
                                                     </form>
                                                 </div>
                                             <% } %>

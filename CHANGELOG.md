@@ -17,7 +17,7 @@ Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi bar
 - Setelah menyimpan/edit data (termasuk edit sel di bagian bawah tabel Sector maupun kembali dari halaman edit core/sector), posisi scroll halaman dan tabel tetap dipertahankan sehingga tidak melompat ke atas lagi.
 - Jumlah Tube di Data Core Project sekarang bisa diatur per tube dengan tujuan/label serta tray/keterangan sendiri (mis. Tube 1–4 → SAMBAU, Tube 5–8 → HH NDP) saat membuat maupun mengedit Sector.
 - Label tujuan dan keterangan per tube tampil di halaman detail Sector (desktop dan mobile) serta ikut diekspor ke Excel. Perubahan nama/jumlah/hapus Sector otomatis menjaga atau membersihkan metadata tube terkait.
-- Nama kolom tambahan sekarang bisa diedit langsung dari judul kolom tanpa harus menghapusnya. Isi data di kolom tersebut tetap tersimpan, dengan validasi nama kosong, duplikat, dan batas panjang yang sama seperti saat menambah kolom.
+- Nama kolom tambahan sekarang bisa diedit lewat tombol **Edit** atau dengan mengklik nama kolom di header tanpa harus menghapusnya. Di tampilan mobile tersedia daftar **Kelola Kolom Tambahan**. Isi data di kolom tersebut tetap tersimpan, dengan validasi nama kosong, duplikat, dan batas panjang yang sama seperti saat menambah kolom.
 
 ### Core Lamda
 
