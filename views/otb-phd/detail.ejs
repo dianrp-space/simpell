@@ -168,9 +168,20 @@
                                         <div class="flex items-center justify-between gap-2 normal-case">
                                             <span><%= column.name %></span>
                                             <% if (isEditor) { %>
-                                                <form action="<%= fiberBase %>/sector/<%= encodeURIComponent(sectorName) %>/columns/<%= column.id %>?_method=DELETE" method="POST" class="inline" onsubmit="return confirmSubmit(this, 'Hapus kolom <%= column.name %>?')">
-                                                    <button type="submit" class="text-white/80 hover:text-white" title="Hapus kolom" aria-label="Hapus kolom <%= column.name %>">×</button>
-                                                </form>
+                                                <div class="flex items-center gap-1.5">
+                                                    <button type="button" data-column-id="<%= column.id %>" data-column-name="<%= column.name %>"
+                                                        onclick="openColumnRenameModal(this.dataset.columnId, this.dataset.columnName)"
+                                                        class="text-white/80 hover:text-white" title="Edit nama kolom" aria-label="Edit nama kolom <%= column.name %>">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z">
+                                                            </path>
+                                                        </svg>
+                                                    </button>
+                                                    <form action="<%= fiberBase %>/sector/<%= encodeURIComponent(sectorName) %>/columns/<%= column.id %>?_method=DELETE" method="POST" class="inline" onsubmit="return confirmSubmit(this, 'Hapus kolom <%= column.name %>?')">
+                                                        <button type="submit" class="text-white/80 hover:text-white" title="Hapus kolom" aria-label="Hapus kolom <%= column.name %>">×</button>
+                                                    </form>
+                                                </div>
                                             <% } %>
                                         </div>
                                     </th>
@@ -537,6 +548,31 @@
         }
 
         // Modal Functions
+        function openColumnRenameModal(columnId, currentName) {
+            const modal = document.getElementById('otbEditModal');
+            const form = document.getElementById('otbEditForm');
+            const title = document.getElementById('modalTitle');
+            const inputContainer = document.getElementById('inputContainer');
+
+            form.action = `<%= fiberBase %>/sector/<%= encodeURIComponent(sectorName) %>/columns/${encodeURIComponent(columnId)}?_method=PUT`;
+            title.textContent = 'Edit Nama Kolom';
+            inputContainer.innerHTML = `
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Kolom</label>
+                <input type="text" name="name" required maxlength="40" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm p-2" placeholder="Masukkan nama kolom...">
+            `;
+
+            const input = inputContainer.querySelector('input[name="name"]');
+            if (input) {
+                input.value = currentName || '';
+                setTimeout(() => {
+                    input.focus();
+                    input.select();
+                }, 100);
+            }
+
+            modal.classList.remove('hidden');
+        }
+
         function openOtbEditModal(coreId, field, currentValue, coreNumber, columnId, columnLabel) {
             const modal = document.getElementById('otbEditModal');
             const form = document.getElementById('otbEditForm');

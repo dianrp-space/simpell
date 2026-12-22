@@ -603,12 +603,16 @@ function createFiberCoreRouter({ Central, Core, Column, Tube, base, label }) {
         }
     });
 
+    function cleanColumnName(value) {
+        return String(value || '').trim().slice(0, 40);
+    }
+
     router.post('/sector/:sectorName/columns', isEditor, async (req, res) => {
         const sectorName = decodeURIComponent(req.params.sectorName);
         const back = `${base}/sector/${encodeURIComponent(sectorName)}`;
         try {
             if (!Column) return res.redirect(back);
-            const name = String(req.body.name || '').trim().slice(0, 40);
+            const name = cleanColumnName(req.body.name);
             if (!name) {
                 req.flash('error_msg', 'Nama kolom wajib diisi');
                 return res.redirect(back);
@@ -639,6 +643,37 @@ function createFiberCoreRouter({ Central, Core, Column, Tube, base, label }) {
         } catch (error) {
             console.error('Error:', error);
             req.flash('error_msg', 'Gagal menambah kolom');
+            res.redirect(back);
+        }
+    });
+
+    router.put('/sector/:sectorName/columns/:columnId', isEditor, async (req, res) => {
+        const sectorName = decodeURIComponent(req.params.sectorName);
+        const back = `${base}/sector/${encodeURIComponent(sectorName)}`;
+        try {
+            if (!Column) return res.redirect(back);
+            const column = await Column.findOne({ where: { id: req.params.columnId, sector: sectorName } });
+            if (!column) {
+                req.flash('error_msg', 'Kolom tidak ditemukan');
+                return res.redirect(back);
+            }
+            const name = cleanColumnName(req.body.name);
+            if (!name) {
+                req.flash('error_msg', 'Nama kolom wajib diisi');
+                return res.redirect(back);
+            }
+            const existing = await columnsFor(Column, sectorName, column.central_id);
+            if (existing.some((item) => item.id !== column.id && item.name.toLowerCase() === name.toLowerCase())) {
+                req.flash('error_msg', `Kolom "${name}" sudah ada`);
+                return res.redirect(back);
+            }
+            const oldName = column.name;
+            await column.update({ name });
+            req.flash('success_msg', `Kolom "${oldName}" berhasil diubah menjadi "${name}"`);
+            res.redirect(back);
+        } catch (error) {
+            console.error('Error:', error);
+            req.flash('error_msg', 'Gagal memperbarui kolom');
             res.redirect(back);
         }
     });

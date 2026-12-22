@@ -771,10 +771,26 @@ router.get('/:id/segment-names', async (req, res) => {
     }
 });
 
+function cleanSegmentName(value) {
+    return String(value || '').trim().slice(0, 255);
+}
+
 // POST - Add new segment name
 router.post('/:id/segment-names', isEditor, async (req, res) => {
+    const back = `/core-lamda/${req.params.id}/segment-names`;
     try {
-        const { name } = req.body;
+        const name = cleanSegmentName(req.body.name);
+        if (!name) {
+            req.flash('error_msg', 'Nama segment wajib diisi');
+            return res.redirect(back);
+        }
+        const existing = await CoreLamdaSegmentName.findAll({
+            where: { core_lamda_id: req.params.id }
+        });
+        if (existing.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+            req.flash('error_msg', `Segment name "${name}" sudah ada`);
+            return res.redirect(back);
+        }
 
         // Get max order
         const maxOrder = await CoreLamdaSegmentName.max('segment_order', {
@@ -787,31 +803,48 @@ router.post('/:id/segment-names', isEditor, async (req, res) => {
             name
         });
 
-        req.flash('success_msg', 'Segment name berhasil ditambahkan');
-        res.redirect(`/core-lamda/${req.params.id}/segment-names`);
+        req.flash('success_msg', `Segment name "${name}" berhasil ditambahkan`);
+        res.redirect(back);
     } catch (error) {
         console.error('Error:', error);
         req.flash('error_msg', 'Gagal menambahkan segment name');
-        res.redirect(`/core-lamda/${req.params.id}/segment-names`);
+        res.redirect(back);
     }
 });
 
 // PUT - Update segment name
 router.put('/:id/segment-names/:nameId', isEditor, async (req, res) => {
+    const back = `/core-lamda/${req.params.id}/segment-names`;
     try {
-        const { name } = req.body;
+        const name = cleanSegmentName(req.body.name);
+        if (!name) {
+            req.flash('error_msg', 'Nama segment wajib diisi');
+            return res.redirect(back);
+        }
+        const segmentName = await CoreLamdaSegmentName.findOne({
+            where: { id: req.params.nameId, core_lamda_id: req.params.id }
+        });
+        if (!segmentName) {
+            req.flash('error_msg', 'Segment name tidak ditemukan');
+            return res.redirect(back);
+        }
+        const existing = await CoreLamdaSegmentName.findAll({
+            where: { core_lamda_id: req.params.id }
+        });
+        if (existing.some((item) => item.id !== segmentName.id && item.name.toLowerCase() === name.toLowerCase())) {
+            req.flash('error_msg', `Segment name "${name}" sudah ada`);
+            return res.redirect(back);
+        }
 
-        await CoreLamdaSegmentName.update(
-            { name },
-            { where: { id: req.params.nameId } }
-        );
+        const oldName = segmentName.name;
+        await segmentName.update({ name });
 
-        req.flash('success_msg', 'Segment name berhasil diperbarui');
-        res.redirect(`/core-lamda/${req.params.id}/segment-names`);
+        req.flash('success_msg', `Segment name "${oldName}" berhasil diubah menjadi "${name}"`);
+        res.redirect(back);
     } catch (error) {
         console.error('Error:', error);
         req.flash('error_msg', 'Gagal memperbarui segment name');
-        res.redirect(`/core-lamda/${req.params.id}/segment-names`);
+        res.redirect(back);
     }
 });
 

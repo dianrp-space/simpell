@@ -40,7 +40,7 @@
             </h2>
             <form action="/core-lamda/<%= data.id %>/segment-names" method="POST"
                 class="flex flex-col sm:flex-row gap-3">
-                <input type="text" name="name" placeholder="Nama Segment (contoh: ODC Bandara - ODC BT Besar)" required
+                <input type="text" name="name" placeholder="Nama Segment (contoh: ODC Bandara - ODC BT Besar)" required maxlength="255"
                     class="flex-1 px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm md:text-base">
                 <button type="submit"
                     class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
@@ -90,7 +90,7 @@
                                             <form
                                                 action="/core-lamda/<%= data.id %>/segment-names/<%= sn.id %>?_method=PUT"
                                                 method="POST" class="flex gap-2">
-                                                <input type="text" name="name" value="<%= sn.name %>"
+                                                <input type="text" name="name" value="<%= sn.name %>" required maxlength="255"
                                                     class="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                                 <button type="submit"
                                                     class="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg transition-colors">
@@ -132,7 +132,7 @@
                                 </div>
                                 <form action="/core-lamda/<%= data.id %>/segment-names/<%= sn.id %>?_method=PUT"
                                     method="POST" class="flex gap-2">
-                                    <input type="text" name="name" value="<%= sn.name %>"
+                                    <input type="text" name="name" value="<%= sn.name %>" required maxlength="255"
                                         class="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                     <button type="submit"
                                         class="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg transition-colors">
