@@ -72,8 +72,10 @@
         </div>
         <div class="spliter-info-row">
             <span id="spliterSearchCount" class="spliter-count"></span>
-            <span class="spliter-hint">Klik node untuk melihat detail · tarik area kosong untuk menggeser · Ctrl + scroll untuk zoom</span>
+            <span class="spliter-hint">Pilih tab root untuk berpindah canvas · tarik kanvas bebas untuk menggeser · Ctrl + scroll untuk zoom</span>
         </div>
+
+        <div id="spliterRootTabs" class="spliter-tabs" role="tablist" aria-label="Pilih root topologi"></div>
 
         <div id="spliterViewport" class="spliter-viewport">
             <% if (!nodes.length) { %>

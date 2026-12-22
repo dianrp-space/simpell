@@ -17,6 +17,7 @@
     const initialFocusId = diagram.focusId ? Number(diagram.focusId) : null;
 
     const shell = document.getElementById('spliterShell');
+    const rootTabs = document.getElementById('spliterRootTabs');
     const viewport = document.getElementById('spliterViewport');
     const stage = document.getElementById('spliterStage');
     const edgesEl = document.getElementById('spliterEdges');
@@ -52,7 +53,6 @@
     const H = 104;
     const PADDING = 48;
     const SIBLING_GAP = 28;
-    const ROOT_GAP = 76;
     const LEVEL_GAP = 78;
 
     const byId = new Map();
@@ -117,6 +117,16 @@
         markReachable(node);
     });
 
+    function rootOf(node) {
+        const seen = new Set();
+        let current = node;
+        while (current && current.parent_id && byId.has(current.parent_id) && !seen.has(current.id)) {
+            seen.add(current.id);
+            current = byId.get(current.parent_id);
+        }
+        return current || node;
+    }
+
     function countDescendants(node) {
         let count = 0;
         node.children.forEach((child) => {
@@ -165,7 +175,55 @@
     let matchIds = new Set();
     let keepIds = new Set();
     const layout = { width: 0, height: 0 };
-    const transform = { scale: 1, tx: 0, ty: 0 };
+
+    function createViewState() {
+        return { scale: 1, tx: 0, ty: 0, fitted: false };
+    }
+    let activeRootId = null;
+    if (initialFocusId && byId.has(initialFocusId)) {
+        activeRootId = rootOf(byId.get(initialFocusId)).id;
+    } else if (roots.length) {
+        activeRootId = roots[0].id;
+    }
+    const viewStates = new Map();
+    let transform = createViewState();
+    if (activeRootId != null) viewStates.set(activeRootId, transform);
+
+    function currentRoot() {
+        if (activeRootId != null && byId.has(activeRootId)) return byId.get(activeRootId);
+        return roots[0] || null;
+    }
+
+    function activateRoot(rootId) {
+        if (rootId === activeRootId || !byId.has(rootId)) return false;
+        if (activeRootId != null) viewStates.set(activeRootId, transform);
+        activeRootId = rootId;
+        transform = viewStates.get(rootId) || createViewState();
+        viewStates.set(rootId, transform);
+        return true;
+    }
+
+    function forEachInRoot(root, callback) {
+        if (!root) return;
+        callback(root);
+        root.children.forEach((child) => forEachInRoot(child, callback));
+    }
+
+    function subtreeHasMatch(root) {
+        let found = false;
+        forEachInRoot(root, (node) => {
+            if (matchIds.has(node.id)) found = true;
+        });
+        return found;
+    }
+
+    function countMatchesInRoot(root) {
+        let count = 0;
+        forEachInRoot(root, (node) => {
+            if (matchIds.has(node.id)) count += 1;
+        });
+        return count;
+    }
 
     function measure(node, depth, acc) {
         node._depth = depth;
@@ -266,6 +324,31 @@
         } else {
             searchCount.textContent = matchIds.size + ' node cocok dari ' + byId.size + ' node';
         }
+    }
+
+    function renderTabs() {
+        if (!rootTabs) return;
+        if (!roots.length) {
+            rootTabs.innerHTML = '';
+            return;
+        }
+        rootTabs.innerHTML = roots.map((root) => {
+            const active = root.id === activeRootId;
+            const total = root._descCount + 1;
+            const matches = filtering ? countMatchesInRoot(root) : null;
+            const meta = filtering ? matches + '/' + total + ' cocok' : total + ' node';
+            const classes = ['spliter-tab'];
+            if (active) classes.push('is-active');
+            if (filtering && matches === 0) classes.push('is-empty');
+            return '<button type="button" class="' + classes.join(' ') + '" role="tab" aria-selected="' +
+                (active ? 'true' : 'false') + '" tabindex="' + (active ? '0' : '-1') +
+                '" data-root-tab="' + root.id + '" title="' + esc(root.nama) + '">' +
+                '<span class="spliter-type-badge" data-tipe="' + esc(root.tipe) + '">' +
+                    esc(TYPE_LABEL[root.tipe] || root.tipe) + '</span>' +
+                '<span class="spliter-tab-name">' + esc(root.nama) + '</span>' +
+                '<span class="spliter-tab-meta">' + esc(meta) + '</span>' +
+            '</button>';
+        }).join('');
     }
 
     function nodeSubtitle(node) {
@@ -377,17 +460,23 @@
     }
 
     function renderDiagram() {
+        renderTabs();
+        const root = currentRoot();
+        if (!root) {
+            stage.style.width = '0px';
+            stage.style.height = '0px';
+            edgesEl.innerHTML = '';
+            labelsLayer.innerHTML = '';
+            nodesLayer.innerHTML = '';
+            return;
+        }
         const acc = { maxDepth: 0 };
-        roots.forEach((root) => measure(root, 0, acc));
-        let cursor = PADDING;
-        roots.forEach((root) => {
-            place(root, cursor);
-            cursor += root._subtreeW + ROOT_GAP;
-        });
+        measure(root, 0, acc);
+        place(root, PADDING);
         const visible = [];
-        roots.forEach((root) => collectVisible(root, visible));
+        collectVisible(root, visible);
 
-        const width = Math.max(W + PADDING * 2, cursor - ROOT_GAP + PADDING);
+        const width = Math.max(W + PADDING * 2, root._subtreeW + PADDING * 2);
         const height = Math.max(H + PADDING * 2, PADDING * 2 + acc.maxDepth * (H + LEVEL_GAP) + H);
         layout.width = width;
         layout.height = height;
@@ -418,6 +507,7 @@
         transform.scale = scale;
         transform.tx = Math.max(24, (vw - layout.width * scale) / 2);
         transform.ty = Math.max(24, (vh - layout.height * scale) / 2);
+        transform.fitted = true;
         applyTransform();
     }
 
@@ -576,6 +666,8 @@
     function focusNode(id, openPanel) {
         const node = byId.get(id);
         if (!node) return;
+        const root = rootOf(node);
+        if (root && root.id !== activeRootId) activateRoot(root.id);
         const seen = new Set();
         let parent = node.parent_id ? byId.get(node.parent_id) : null;
         while (parent && !seen.has(parent.id)) {
@@ -589,12 +681,13 @@
         const drawerWidth = window.innerWidth >= 768 ? 440 : 0;
         const cx = openPanel !== false ? Math.max(140, (vw - drawerWidth) / 2) : vw / 2;
         const cy = vh / 2;
-        let scale = transform.scale;
+        let scale = transform.scale || 1;
         if (scale < 0.8) scale = 0.9;
         scale = clamp(scale, 0.25, 1.6);
         transform.scale = scale;
         transform.tx = cx - (node._x + W / 2) * scale;
         transform.ty = cy - (node._y + H / 2) * scale;
+        transform.fitted = true;
         applyTransform();
         if (openPanel !== false) openDrawer(id);
     }
@@ -617,6 +710,45 @@
             openDrawer(Number(card.getAttribute('data-node-id')));
         }
     });
+
+    // Tab root / canvas
+    if (rootTabs) {
+        rootTabs.addEventListener('click', (event) => {
+            const target = event.target;
+            const tab = target && target.closest ? target.closest('[data-root-tab]') : null;
+            if (!tab) return;
+            const id = Number(tab.getAttribute('data-root-tab'));
+            if (!byId.has(id) || id === activeRootId) return;
+            if (selectedId != null) closeDrawer();
+            activateRoot(id);
+            renderDiagram();
+            if (transform.fitted) applyTransform();
+            else fitView();
+        });
+        rootTabs.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            const target = event.target;
+            const currentTab = target && target.closest ? target.closest('[data-root-tab]') : null;
+            if (!currentTab) return;
+            event.preventDefault();
+            const ids = roots.map((root) => root.id);
+            let index = ids.indexOf(Number(currentTab.getAttribute('data-root-tab')));
+            if (index < 0) return;
+            if (event.key === 'ArrowLeft') index = (index - 1 + ids.length) % ids.length;
+            else if (event.key === 'ArrowRight') index = (index + 1) % ids.length;
+            else if (event.key === 'Home') index = 0;
+            else if (event.key === 'End') index = ids.length - 1;
+            const nextId = ids[index];
+            if (!byId.has(nextId)) return;
+            if (selectedId != null) closeDrawer();
+            activateRoot(nextId);
+            renderDiagram();
+            if (transform.fitted) applyTransform();
+            else fitView();
+            const nextTab = rootTabs.querySelector('[data-root-tab="' + nextId + '"]');
+            if (nextTab) nextTab.focus();
+        });
+    }
 
     if (drawerContent) {
         drawerContent.addEventListener('click', (event) => {
@@ -692,7 +824,16 @@
     // Pencarian & filter tipe
     function applyFilter() {
         computeMatches();
+        if (filtering && matchIds.size) {
+            const activeRoot = currentRoot();
+            if (activeRoot && !subtreeHasMatch(activeRoot)) {
+                const targetRoot = roots.find((root) => subtreeHasMatch(root));
+                if (targetRoot) activateRoot(targetRoot.id);
+            }
+        }
         renderDiagram();
+        if (transform.fitted) applyTransform();
+        else fitView();
         updateSearchCount();
     }
     if (searchInput) {
@@ -710,16 +851,16 @@
     // Buka / ringkas semua cabang
     if (expandAllBtn) {
         expandAllBtn.addEventListener('click', () => {
-            collapsed.clear();
+            forEachInRoot(currentRoot(), (node) => collapsed.delete(node.id));
             renderDiagram();
             fitView();
         });
     }
     if (collapseAllBtn) {
         collapseAllBtn.addEventListener('click', () => {
-            collapsed.clear();
-            byId.forEach((node) => {
+            forEachInRoot(currentRoot(), (node) => {
                 if (node.children.length) collapsed.add(node.id);
+                else collapsed.delete(node.id);
             });
             renderDiagram();
             fitView();

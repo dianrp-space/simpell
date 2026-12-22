@@ -2,6 +2,14 @@
 
 Catatan perubahan yang dikerjakan pada kode SIMPELL ini. Belum ada tag versi baru. Dasarnya tetap rilis `1.0.0` yang sudah ada.
 
+## 2026-12-22
+
+### Data Spliter
+
+- Setiap node root (OLT/root lain) sekarang punya canvas topologi sendiri dan dapat dipilih lewat tab root di atas kanvas. Tiap canvas menyimpan posisi pan/zoom-nya masing-masing.
+- Kanvas bisa digeser bebas dengan drag, dan kontrol zoom (zoom in, zoom out, fit) dipindahkan ke pojok kanan atas kanvas.
+- Pencarian/filter menampilkan jumlah node cocok per tab root dan otomatis membuka root yang memiliki hasil bila root aktif tidak cocok. Tombol Buka Semua/Ringkas berlaku untuk root aktif.
+
 ## 2026-12-21
 
 ### Data Spliter
