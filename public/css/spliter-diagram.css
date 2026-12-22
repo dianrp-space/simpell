@@ -284,8 +284,9 @@ body.spliter-fullscreen-open {
     background-image: radial-gradient(#334155 1px, transparent 1px);
 }
 
-.spliter-viewport.is-panning {
-    cursor: grabbing;
+.spliter-viewport.is-panning,
+.spliter-viewport.is-panning * {
+    cursor: grabbing !important;
 }
 
 .spliter-stage {

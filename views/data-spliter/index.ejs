@@ -64,6 +64,10 @@
                     <option value="<%= tipe %>"><%= tipeLabel[tipe] || tipe %> (<%= stats.byType[tipe] || 0 %>)</option>
                 <% }); %>
             </select>
+            <select id="spliterOrientation" class="spliter-select spliter-orientation-select" aria-label="Arah tampilan diagram" title="Arah tampilan diagram">
+                <option value="vertical">Vertikal (Atas ke Bawah)</option>
+                <option value="horizontal">Horizontal (Kiri ke Kanan)</option>
+            </select>
             <div class="spliter-toolbar-actions">
                 <button type="button" id="spliterExpandAll" class="spliter-tool-btn" title="Tampilkan semua cabang">Buka Semua</button>
                 <button type="button" id="spliterCollapseAll" class="spliter-tool-btn" title="Ringkas semua cabang">Ringkas</button>

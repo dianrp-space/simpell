@@ -25,6 +25,7 @@
     const labelsLayer = document.getElementById('spliterEdgeLabels');
     const searchInput = document.getElementById('spliterSearch');
     const typeFilterSelect = document.getElementById('spliterTypeFilter');
+    const orientationSelect = document.getElementById('spliterOrientation');
     const searchCount = document.getElementById('spliterSearchCount');
     const zoomLabel = document.getElementById('spliterZoomLabel');
     const zoomInBtn = document.getElementById('spliterZoomIn');
@@ -54,6 +55,20 @@
     const PADDING = 48;
     const SIBLING_GAP = 28;
     const LEVEL_GAP = 78;
+    const ORIENTATION_STORAGE_KEY = 'simpell-spliter-orientation';
+
+    function readSavedOrientation() {
+        try {
+            const saved = window.localStorage && window.localStorage.getItem(ORIENTATION_STORAGE_KEY);
+            if (saved === 'vertical' || saved === 'horizontal') return saved;
+        } catch (error) {
+            // Abaikan bila storage tidak tersedia.
+        }
+        return 'vertical';
+    }
+    let orientation = readSavedOrientation();
+    if (orientationSelect) orientationSelect.value = orientation;
+    if (viewport) viewport.setAttribute('data-orientation', orientation);
 
     const byId = new Map();
     rawNodes.forEach((raw) => {
@@ -228,36 +243,46 @@
     function measure(node, depth, acc) {
         node._depth = depth;
         const kids = visibleChildren(node);
+        const crossSize = orientation === 'horizontal' ? H : W;
         if (!kids.length) {
-            node._subtreeW = W;
+            node._subtreeSpan = crossSize;
         } else {
             let total = 0;
             kids.forEach((child, index) => {
                 measure(child, depth + 1, acc);
-                total += child._subtreeW;
+                total += child._subtreeSpan;
                 if (index < kids.length - 1) total += SIBLING_GAP;
             });
-            node._subtreeW = Math.max(W, total);
+            node._subtreeSpan = Math.max(crossSize, total);
         }
         if (depth > acc.maxDepth) acc.maxDepth = depth;
     }
 
-    function place(node, left) {
+    function place(node, start) {
         const kids = visibleChildren(node);
+        const crossSize = orientation === 'horizontal' ? H : W;
+        let crossPos;
         if (!kids.length) {
-            node._x = left + (node._subtreeW - W) / 2;
+            crossPos = start + (node._subtreeSpan - crossSize) / 2;
         } else {
-            let cursor = left;
+            let cursor = start;
             kids.forEach((child) => {
                 place(child, cursor);
-                cursor += child._subtreeW + SIBLING_GAP;
+                cursor += child._subtreeSpan + SIBLING_GAP;
             });
             const first = kids[0];
             const last = kids[kids.length - 1];
-            const center = ((first._x + W / 2) + (last._x + W / 2)) / 2;
-            node._x = Math.max(left, Math.min(center - W / 2, left + node._subtreeW - W));
+            const center = ((first._cross + crossSize / 2) + (last._cross + crossSize / 2)) / 2;
+            crossPos = Math.max(start, Math.min(center - crossSize / 2, start + node._subtreeSpan - crossSize));
         }
-        node._y = PADDING + node._depth * (H + LEVEL_GAP);
+        node._cross = crossPos;
+        if (orientation === 'horizontal') {
+            node._x = PADDING + node._depth * (W + LEVEL_GAP);
+            node._y = crossPos;
+        } else {
+            node._x = crossPos;
+            node._y = PADDING + node._depth * (H + LEVEL_GAP);
+        }
     }
 
     function collectVisible(node, list) {
@@ -416,30 +441,60 @@
         visibleNodes.forEach((parent) => {
             const kids = visibleChildren(parent);
             if (!kids.length) return;
-            const px = parent._x + W / 2;
-            const py = parent._y + H;
 
-            if (kids.length === 1) {
-                const child = kids[0];
-                const cx = child._x + W / 2;
-                const midY = py + (child._y - py) / 2;
-                const d = 'M ' + px + ' ' + py + ' L ' + px + ' ' + midY +
-                    ' L ' + cx + ' ' + midY + ' L ' + cx + ' ' + child._y;
-                parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
-                parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
-            } else {
-                const midY = py + (kids[0]._y - py) / 2;
-                const xs = kids.map((child) => child._x + W / 2);
-                const minX = Math.min(px, Math.min.apply(null, xs));
-                const maxX = Math.max(px, Math.max.apply(null, xs));
-                parts.push('<path class="spliter-edge-neutral" d="M ' + px + ' ' + py + ' L ' + px + ' ' + midY + '"></path>');
-                parts.push('<path class="spliter-edge-neutral" d="M ' + minX + ' ' + midY + ' L ' + maxX + ' ' + midY + '"></path>');
-                kids.forEach((child) => {
-                    const cx = child._x + W / 2;
-                    const d = 'M ' + cx + ' ' + midY + ' L ' + cx + ' ' + child._y;
+            if (orientation === 'horizontal') {
+                const px = parent._x + W;
+                const py = parent._y + H / 2;
+
+                if (kids.length === 1) {
+                    const child = kids[0];
+                    const cx = child._x;
+                    const cy = child._y + H / 2;
+                    const midX = px + (cx - px) / 2;
+                    const d = 'M ' + px + ' ' + py + ' L ' + midX + ' ' + py +
+                        ' L ' + midX + ' ' + cy + ' L ' + cx + ' ' + cy;
                     parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
                     parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
-                });
+                } else {
+                    const midX = px + (kids[0]._x - px) / 2;
+                    const ys = kids.map((child) => child._y + H / 2);
+                    const minY = Math.min(py, Math.min.apply(null, ys));
+                    const maxY = Math.max(py, Math.max.apply(null, ys));
+                    parts.push('<path class="spliter-edge-neutral" d="M ' + px + ' ' + py + ' L ' + midX + ' ' + py + '"></path>');
+                    parts.push('<path class="spliter-edge-neutral" d="M ' + midX + ' ' + minY + ' L ' + midX + ' ' + maxY + '"></path>');
+                    kids.forEach((child) => {
+                        const cy = child._y + H / 2;
+                        const d = 'M ' + midX + ' ' + cy + ' L ' + child._x + ' ' + cy;
+                        parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
+                        parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
+                    });
+                }
+            } else {
+                const px = parent._x + W / 2;
+                const py = parent._y + H;
+
+                if (kids.length === 1) {
+                    const child = kids[0];
+                    const cx = child._x + W / 2;
+                    const midY = py + (child._y - py) / 2;
+                    const d = 'M ' + px + ' ' + py + ' L ' + px + ' ' + midY +
+                        ' L ' + cx + ' ' + midY + ' L ' + cx + ' ' + child._y;
+                    parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
+                    parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
+                } else {
+                    const midY = py + (kids[0]._y - py) / 2;
+                    const xs = kids.map((child) => child._x + W / 2);
+                    const minX = Math.min(px, Math.min.apply(null, xs));
+                    const maxX = Math.max(px, Math.max.apply(null, xs));
+                    parts.push('<path class="spliter-edge-neutral" d="M ' + px + ' ' + py + ' L ' + px + ' ' + midY + '"></path>');
+                    parts.push('<path class="spliter-edge-neutral" d="M ' + minX + ' ' + midY + ' L ' + maxX + ' ' + midY + '"></path>');
+                    kids.forEach((child) => {
+                        const cx = child._x + W / 2;
+                        const d = 'M ' + cx + ' ' + midY + ' L ' + cx + ' ' + child._y;
+                        parts.push('<path class="spliter-edge-under" d="' + d + '"></path>');
+                        parts.push('<path class="spliter-edge" d="' + d + '" style="stroke:' + esc(edgeColorFor(child)) + '"></path>');
+                    });
+                }
             }
 
             kids.forEach((child) => {
@@ -448,9 +503,14 @@
                 const background = color ? color.hex : '#94a3b8';
                 const ink = color ? color.ink : '#FFFFFF';
                 const colorLabel = color ? ' · ' + color.label : '';
-                const cx = child._x + W / 2;
-                labels.push('<div class="spliter-edge-label" style="left:' + cx + 'px;top:' + (child._y - 14) +
-                    'px;background:' + esc(background) + ';color:' + esc(ink) + '" title="Port ' + esc(child.parent_port) +
+                let labelPos;
+                if (orientation === 'horizontal') {
+                    labelPos = 'left:' + child._x + 'px;top:' + (child._y + H / 2) + 'px';
+                } else {
+                    labelPos = 'left:' + (child._x + W / 2) + 'px;top:' + (child._y - 14) + 'px';
+                }
+                labels.push('<div class="spliter-edge-label" style="' + labelPos +
+                    ';background:' + esc(background) + ';color:' + esc(ink) + '" title="Port ' + esc(child.parent_port) +
                     esc(colorLabel) + '">P' + esc(child.parent_port) + '</div>');
             });
         });
@@ -476,8 +536,15 @@
         const visible = [];
         collectVisible(root, visible);
 
-        const width = Math.max(W + PADDING * 2, root._subtreeW + PADDING * 2);
-        const height = Math.max(H + PADDING * 2, PADDING * 2 + acc.maxDepth * (H + LEVEL_GAP) + H);
+        const depthSize = orientation === 'horizontal' ? W : H;
+        const depthTotal = PADDING * 2 + acc.maxDepth * (depthSize + LEVEL_GAP) + depthSize;
+        const crossTotal = PADDING * 2 + root._subtreeSpan;
+        const width = orientation === 'horizontal'
+            ? Math.max(W + PADDING * 2, depthTotal)
+            : Math.max(W + PADDING * 2, crossTotal);
+        const height = orientation === 'horizontal'
+            ? Math.max(H + PADDING * 2, crossTotal)
+            : Math.max(H + PADDING * 2, depthTotal);
         layout.width = width;
         layout.height = height;
 
@@ -693,7 +760,14 @@
     }
 
     // Klik node / tombol collapse
+    let suppressClick = false;
     stage.addEventListener('click', (event) => {
+        if (suppressClick) {
+            suppressClick = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
         const target = event.target;
         if (!target || !target.closest) return;
         const toggle = target.closest('[data-toggle-node]');
@@ -767,35 +841,61 @@
     }
     if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
 
-    // Pan diagram
+    // Pan diagram (bisa dimulai dari area kosong maupun dari kartu node)
     let dragState = null;
+    const DRAG_THRESHOLD = 4;
+    viewport.addEventListener('click', (event) => {
+        if (!suppressClick) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
     viewport.addEventListener('pointerdown', (event) => {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         const target = event.target;
-        if (target && target.closest && target.closest('.spliter-node, .spliter-zoom-controls, button, a, input, select')) return;
+        if (target && target.closest && target.closest('.spliter-zoom-controls, button, a, input, select, textarea')) return;
+        suppressClick = false;
         dragState = {
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
             startTx: transform.tx,
-            startTy: transform.ty
+            startTy: transform.ty,
+            moved: false,
+            captured: false
         };
-        viewport.classList.add('is-panning');
-        try { viewport.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
     });
     viewport.addEventListener('pointermove', (event) => {
         if (!dragState || dragState.pointerId !== event.pointerId) return;
-        transform.tx = dragState.startTx + (event.clientX - dragState.startX);
-        transform.ty = dragState.startTy + (event.clientY - dragState.startY);
+        const dx = event.clientX - dragState.startX;
+        const dy = event.clientY - dragState.startY;
+        if (!dragState.moved) {
+            if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+            dragState.moved = true;
+            viewport.classList.add('is-panning');
+            try {
+                viewport.setPointerCapture(event.pointerId);
+                dragState.captured = true;
+            } catch (error) {
+                // Lanjutkan drag tanpa pointer capture.
+            }
+        }
+        transform.tx = dragState.startTx + dx;
+        transform.ty = dragState.startTy + dy;
+        transform.fitted = false;
         applyTransform();
     });
     function stopDrag(event) {
         if (!dragState) return;
         if (event && dragState.pointerId !== event.pointerId) return;
         const pointerId = dragState.pointerId;
+        const captured = dragState.captured;
+        if (dragState.moved) suppressClick = true;
         dragState = null;
         viewport.classList.remove('is-panning');
-        try { viewport.releasePointerCapture(pointerId); } catch (error) { /* ignore */ }
+        if (captured) {
+            try { viewport.releasePointerCapture(pointerId); } catch (error) { /* ignore */ }
+        }
     }
     viewport.addEventListener('pointerup', stopDrag);
     viewport.addEventListener('pointercancel', stopDrag);
@@ -847,6 +947,28 @@
         });
     }
     if (typeFilterSelect) typeFilterSelect.addEventListener('change', applyFilter);
+
+    // Arah tampilan diagram (vertikal / horizontal)
+    function applyOrientation(next) {
+        const value = next === 'horizontal' ? 'horizontal' : 'vertical';
+        if (value === orientation) return;
+        orientation = value;
+        if (orientationSelect) orientationSelect.value = orientation;
+        if (viewport) viewport.setAttribute('data-orientation', orientation);
+        try {
+            if (window.localStorage) window.localStorage.setItem(ORIENTATION_STORAGE_KEY, orientation);
+        } catch (error) {
+            // Abaikan bila storage tidak tersedia.
+        }
+        transform = createViewState();
+        viewStates.clear();
+        if (activeRootId != null) viewStates.set(activeRootId, transform);
+        renderDiagram();
+        fitView();
+    }
+    if (orientationSelect) {
+        orientationSelect.addEventListener('change', () => applyOrientation(orientationSelect.value));
+    }
 
     // Buka / ringkas semua cabang
     if (expandAllBtn) {
